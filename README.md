@@ -27,7 +27,7 @@ To refresh the Q1 median-price table from the source CSV, run `python3 scripts/u
 
 The site uses plain HTML, CSS, and JavaScript with native SVG charts. Leaflet 1.9.4 is loaded from jsDelivr for the Explore map, which uses OpenStreetMap tiles and attribution. Liberation Sans is bundled under `assets/` with its license.
 
-This round used the GitHub Copilot coding agent in Auto mode. Auto mode selects the model; the underlying model was not identified in this session. Independent CSV checks used Python. Browser checks used Playwright; repository and pull-request operations used Git and the GitHub CLI.
+This round used GitHub Copilot with the model selector label “Copilot Fusion”; the underlying model was not separately identified. Independent CSV checks used Python. Browser checks used Playwright; repository and pull-request operations used Git and the GitHub CLI.
 
 ## Citation
 

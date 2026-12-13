@@ -104,16 +104,20 @@
     .question-chart {
       max-width: 100%;
       margin: 0 0 1.35rem;
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
       border-radius: 0.5rem;
-      scrollbar-color: #8a97a8 #e9edf3;
     }
     .question-chart:focus-visible { outline-offset: 1px; }
-    .question-chart svg { display: block; width: 100%; min-width: 42rem; height: auto; color: #34445d; }
+    .question-chart svg { display: block; width: 100%; min-width: 0; height: auto; color: #34445d; }
     .question-chart text { fill: currentColor; font-family: inherit; font-size: 12px; }
     .question-chart .chart-axis-label { font-size: 13px; font-weight: 700; }
     .question-chart .chart-tick { fill: #536177; font-size: 11px; }
+    .question-chart .chart-value { font-size: 11px; }
+    .question-chart .chart-city { font-size: 12px; }
+    .question-chart svg.compact-chart text { font-size: 11px; }
+    .question-chart svg.compact-chart .chart-axis-label { font-size: 12px; }
+    .question-chart svg.compact-chart .chart-tick,
+    .question-chart svg.compact-chart .chart-value { font-size: 10.5px; }
+    .question-chart svg.compact-chart .chart-city { font-size: 11px; }
     .question-chart .chart-grid { stroke: #dce2e9; stroke-width: 1; }
     .question-chart .chart-axis { stroke: #536177; stroke-width: 1.25; }
     .question-chart .question-bar { fill: #2463a5; }
@@ -719,10 +723,6 @@
       .median-value { text-align: left; font-size: 0.9rem; }
       .q4-row .median-value:nth-last-child(2) { grid-column: 1; grid-row: 3; }
       .q4-row .median-value:last-child { grid-column: 2; grid-row: 3; }
-      .question-chart svg { min-width: 45rem; }
-      .question-chart text { font-size: 14px; }
-      .question-chart .chart-axis-label { font-size: 14px; }
-      .question-chart .chart-tick { font-size: 12px; }
       .question-table thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
       .question-table, .question-table tbody { display: block; width: 100%; }
       .question-table tr:not(.empty-table-row) {
@@ -1732,13 +1732,30 @@
       return svgNode(svg, "text", attributes, text);
     }
 
-    function startQuestionChart(container, label, width, height) {
+    function questionChartLayout(container) {
+      const availableWidth = Math.floor(container.getBoundingClientRect().width);
+      const compact = availableWidth > 0 && availableWidth < 720;
+      return { width: compact ? availableWidth : 820, compact };
+    }
+
+    function compactCurrency(value) {
+      if (value >= 1_000_000) {
+        return `$${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(value / 1_000_000)}M`;
+      }
+      if (value >= 1_000) {
+        return `$${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value / 1_000)}k`;
+      }
+      return currency.format(value);
+    }
+
+    function startQuestionChart(container, label, width, height, compact = false) {
       container.replaceChildren();
       const svg = document.createElementNS(SVG_NS, "svg");
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
       svg.setAttribute("role", "img");
       svg.setAttribute("aria-label", label);
       svg.setAttribute("focusable", "false");
+      if (compact) svg.classList.add("compact-chart");
       container.append(svg);
       return svg;
     }
@@ -1773,17 +1790,20 @@
     }
 
     function renderCityMetricChart(container, cities, settings) {
-      const width = 820;
-      const left = 175;
-      const right = 125;
-      const top = 24;
-      const rowHeight = 29;
+      const layout = questionChartLayout(container);
+      const { width, compact } = layout;
+      const left = compact ? 14 : 175;
+      const right = compact ? 14 : 125;
+      const top = compact ? 8 : 24;
+      const rowHeight = compact ? 42 : 29;
       const bottom = 68;
       const height = top + cities.length * rowHeight + bottom;
       const plotWidth = width - left - right;
-      const axis = niceAxis(Math.max(...cities.map((city) => city.median)));
+      const axis = niceAxis(Math.max(...cities.map((city) => city.median)), compact ? 2 : 4);
+      const plotTop = compact ? top + 20 : top;
+      const plotBottom = compact ? top + cities.length * rowHeight - 12 : top + cities.length * rowHeight;
       const formatTick = settings.kind === "price"
-        ? (value) => currency.format(value)
+        ? (value) => compact ? compactCurrency(value) : currency.format(value)
         : (value) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
       const formatValue = settings.kind === "price"
         ? (value) => currency.format(value)
@@ -1791,22 +1811,30 @@
       const chartSummary = settings.winners.length
         ? ` Lowest median: ${settings.winners.map((city) => city.name).join(", ")} at ${formatValue(settings.winners[0].median)}.`
         : "";
-      const svg = startQuestionChart(container, `${settings.accessibleLabel}. ${cities.length} cities.${chartSummary}`, width, height);
-      const plotBottom = top + cities.length * rowHeight;
-      for (const tick of axis.values) {
+      const svg = startQuestionChart(container, `${settings.accessibleLabel}. ${cities.length} cities.${chartSummary}`, width, height, compact);
+      axis.values.forEach((tick, index) => {
         const x = left + tick / axis.limit * plotWidth;
-        svgNode(svg, "line", { x1: x, y1: top, x2: x, y2: plotBottom, class: "chart-grid" });
-        chartText(svg, x, plotBottom + 20, formatTick(tick), "chart-tick");
-      }
-      svgNode(svg, "line", { x1: left, y1: top, x2: left, y2: plotBottom, class: "chart-axis" });
+        svgNode(svg, "line", { x1: x, y1: plotTop, x2: x, y2: plotBottom, class: "chart-grid" });
+        const anchor = compact
+          ? index === 0 ? "start" : index === axis.values.length - 1 ? "end" : "middle"
+          : "middle";
+        chartText(svg, x, plotBottom + 20, formatTick(tick), "chart-tick", anchor);
+      });
+      svgNode(svg, "line", { x1: left, y1: plotTop, x2: left, y2: plotBottom, class: "chart-axis" });
       svgNode(svg, "line", { x1: left, y1: plotBottom, x2: left + plotWidth, y2: plotBottom, class: "chart-axis" });
       chartText(svg, left + plotWidth / 2, height - 8, settings.axisLabel, "chart-axis-label");
 
       cities.forEach((city, index) => {
-        const centerY = top + index * rowHeight + rowHeight / 2;
+        const rowTop = top + index * rowHeight;
+        const centerY = compact ? rowTop + 30 : rowTop + rowHeight / 2;
         const x = left + city.median / axis.limit * plotWidth;
         const isWinner = settings.winners.some((winner) => winner.name === city.name);
-        chartText(svg, left - 12, centerY + 4, city.name, "", "end");
+        if (compact) {
+          chartText(svg, 4, rowTop + 12, city.name, "chart-city", "start");
+          chartText(svg, width - 4, rowTop + 12, formatValue(city.median), "chart-value", "end");
+        } else {
+          chartText(svg, left - 8, centerY + 4, city.name, "chart-city", "end");
+        }
         if (settings.kind === "price") {
           svgNode(svg, "rect", {
             x: left,
@@ -1824,22 +1852,26 @@
             class: `question-dot${isWinner ? " winner" : ""}`
           });
         }
-        const valueX = x > width - 105 ? x - 8 : x + 8;
-        chartText(svg, valueX, centerY + 4, formatValue(city.median), "", x > width - 105 ? "end" : "start");
+        if (!compact) {
+          const valueOnLeft = x > left + plotWidth - 105;
+          const valueX = valueOnLeft ? x - 8 : x + 8;
+          chartText(svg, valueX, centerY + 4, formatValue(city.median), "chart-value", valueOnLeft ? "end" : "start");
+        }
       });
     }
 
     function renderMonthlySalesChart(container, city, year, counts) {
-      const width = 820;
+      const layout = questionChartLayout(container);
+      const { width, compact } = layout;
       const height = 370;
-      const left = 74;
-      const right = 30;
-      const top = 28;
+      const left = compact ? 44 : 74;
+      const right = compact ? 12 : 30;
+      const top = compact ? 38 : 28;
       const bottom = 76;
       const plotWidth = width - left - right;
       const plotHeight = height - top - bottom;
       const highest = Math.max(...counts);
-      const axis = integerAxis(highest);
+      const axis = integerAxis(highest, compact ? 3 : 4);
       const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
       const maximum = Math.max(...counts);
       const monthlySummary = counts.map((count, index) =>
@@ -1849,7 +1881,8 @@
         container,
         `Monthly sales line chart for ${city} in ${year}. Sales count by month: ${monthlySummary}.`,
         width,
-        height
+        height,
+        compact
       );
       const xAt = (index) => left + index / 11 * plotWidth;
       const yAt = (count) => top + plotHeight - count / axis.limit * plotHeight;
@@ -1860,13 +1893,17 @@
       }
       svgNode(svg, "line", { x1: left, y1: top, x2: left, y2: top + plotHeight, class: "chart-axis" });
       svgNode(svg, "line", { x1: left, y1: top + plotHeight, x2: left + plotWidth, y2: top + plotHeight, class: "chart-axis" });
-      svgNode(svg, "text", {
-        x: 18,
-        y: top + plotHeight / 2,
-        class: "chart-axis-label",
-        transform: `rotate(-90 18 ${top + plotHeight / 2})`,
-        "text-anchor": "middle"
-      }, "Sales (count)");
+      if (compact) {
+        chartText(svg, left, top - 18, "Sales (count)", "chart-axis-label", "start");
+      } else {
+        svgNode(svg, "text", {
+          x: 18,
+          y: top + plotHeight / 2,
+          class: "chart-axis-label",
+          transform: `rotate(-90 18 ${top + plotHeight / 2})`,
+          "text-anchor": "middle"
+        }, "Sales (count)");
+      }
       chartText(svg, left + plotWidth / 2, height - 8, "Month of sale", "chart-axis-label");
       const points = counts.map((count, index) => `${xAt(index)},${yAt(count)}`).join(" ");
       svgNode(svg, "polyline", { points, class: "monthly-line" });
@@ -1884,11 +1921,12 @@
     }
 
     function renderDistanceHistogram(container, qualifying, distanceMedian) {
-      const width = 820;
-      const height = 405;
-      const left = 76;
-      const right = 34;
-      const top = 42;
+      const layout = questionChartLayout(container);
+      const { width, compact } = layout;
+      const height = compact ? 425 : 405;
+      const left = compact ? 46 : 76;
+      const right = compact ? 10 : 34;
+      const top = compact ? 60 : 42;
       const bottom = 82;
       const maximumDistance = Math.max(...qualifying.map((record) => record.milesToCampus));
       const binCount = Math.max(1, Math.floor(maximumDistance) + 1);
@@ -1907,7 +1945,8 @@
         container,
         `Histogram of ${qualifying.length.toLocaleString("en-US")} qualifying sales by miles to campus. One-mile bin counts: ${binSummary}. Exact median: ${exactMiles.format(distanceMedian)} miles.`,
         width,
-        height
+        height,
+        compact
       );
       const yAt = (count) => top + plotHeight - count / axis.limit * plotHeight;
       for (const tick of axis.values) {
@@ -1917,13 +1956,17 @@
       }
       svgNode(svg, "line", { x1: left, y1: top, x2: left, y2: top + plotHeight, class: "chart-axis" });
       svgNode(svg, "line", { x1: left, y1: top + plotHeight, x2: left + plotWidth, y2: top + plotHeight, class: "chart-axis" });
-      svgNode(svg, "text", {
-        x: 18,
-        y: top + plotHeight / 2,
-        class: "chart-axis-label",
-        transform: `rotate(-90 18 ${top + plotHeight / 2})`,
-        "text-anchor": "middle"
-      }, "Qualifying sales (count)");
+      if (compact) {
+        chartText(svg, left, top - 30, "Qualifying sales (count)", "chart-axis-label", "start");
+      } else {
+        svgNode(svg, "text", {
+          x: 18,
+          y: top + plotHeight / 2,
+          class: "chart-axis-label",
+          transform: `rotate(-90 18 ${top + plotHeight / 2})`,
+          "text-anchor": "middle"
+        }, "Qualifying sales (count)");
+      }
       chartText(svg, left + plotWidth / 2, height - 8, "Distance to campus (miles; one-mile bins)", "chart-axis-label");
       bins.forEach((count, index) => {
         const x = left + index * binWidth;
@@ -1936,8 +1979,19 @@
           class: "histogram-bar"
         });
         svgNode(bar, "title", {}, `${index} to ${index + 1} miles: ${count} qualifying sales`);
-        chartText(svg, x + binWidth / 2, top + plotHeight + 20, `${index}-${index + 1}`, "chart-tick");
+        if (!compact) chartText(svg, x + binWidth / 2, top + plotHeight + 20, `${index}-${index + 1}`, "chart-tick");
       });
+      if (compact) {
+        const tickStep = binWidth < 28 ? 2 : 1;
+        const boundaries = [];
+        for (let boundary = 0; boundary <= binCount; boundary += tickStep) boundaries.push(boundary);
+        if (boundaries.at(-1) !== binCount) boundaries.push(binCount);
+        boundaries.forEach((boundary, index) => {
+          const x = left + boundary * binWidth;
+          const anchor = index === 0 ? "start" : index === boundaries.length - 1 ? "end" : "middle";
+          chartText(svg, x, top + plotHeight + 20, String(boundary), "chart-tick", anchor);
+        });
+      }
       const medianX = left + distanceMedian / binCount * plotWidth;
       svgNode(svg, "line", { x1: medianX, y1: top, x2: medianX, y2: top + plotHeight, class: "median-marker" });
       const labelAnchor = medianX > left + plotWidth - 100 ? "end" : "start";
@@ -2626,8 +2680,9 @@
         }
         bedroomSelect.disabled = bedroomValues.length === 0;
         if (bedroomValues.length > 0) {
-          bedroomSelect.addEventListener("change", () => showQ7Chart(q7Records, Number(bedroomSelect.value)));
-          showQ7Chart(q7Records, bedroomValues[0]);
+          const updateQ7 = () => showQ7Chart(q7Records, Number(bedroomSelect.value));
+          bedroomSelect.addEventListener("change", updateQ7);
+          updateQ7();
         } else {
           document.querySelector("#q7-answer").textContent = "The CSV has no numeric bedroom values.";
           setTableMessage(document.querySelector("#q7-table"), "No numeric bedroom values are available.");
@@ -2699,6 +2754,16 @@
           document.querySelector("#q10-answer").textContent = "No campus-area and bedroom selections are available.";
           setChartMessage(document.querySelector("#q10-chart"), "No campus-area and bedroom selections are available.");
         }
+        let questionChartResizeTimer;
+        window.addEventListener("resize", () => {
+          window.clearTimeout(questionChartResizeTimer);
+          questionChartResizeTimer = window.setTimeout(() => {
+            if (bedroomValues.length > 0) showQ7Chart(q7Records, Number(bedroomSelect.value));
+            updateQ8();
+            if (cityNames.length > 0 && saleYears.length > 0) updateQ9();
+            if (campusNames.length > 0 && bedroomValues.length > 0) updateQ10();
+          }, 120);
+        });
         valid.sort((a, b) => b.validMedian - a.validMedian || a.name.localeCompare(b.name));
         all.sort((a, b) => b.gap - a.gap || a.name.localeCompare(b.name));
         showMedianChart(valid);
