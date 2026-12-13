@@ -82,3 +82,57 @@ Copy this outline for each entry:
 
 - **Agent produced:** Added visible mobile sort buttons for city, median price, and qualifying sales, with keyboard access, active direction labels, and shared sorting state with desktop headers.
 - **Checked or changed:** In a 375px browser viewport, confirmed all three mobile sort controls are visible, their ascending and descending orders are correct, direction and `aria-sort` labels stay synchronized with desktop sorting, and the page has no horizontal overflow. Kept the real Leaflet and tile verification limitation in the PR description; no map shim was used for this check.
+
+## 2026-12-13 — Round 3: Charts, theme, and final design
+
+- **Asked:**
+
+  ```text
+  Round 3: Complete question charts, theme, and final design.
+
+  Read AGENTS.md and docs/data_description_sheet.md first. Start from the latest main on a new feature branch.
+
+  1. Add a real, responsive chart to each of Q7–Q10, updating with that question's controls:
+  - Q7: city median-price bar chart.
+  - Q8: city median days-on-market dot plot.
+  - Q9: monthly sales line chart showing all 12 months, including zeros.
+  - Q10: histogram of qualifying sales' miles_to_campus, with the exact median marked.
+
+  Keep the written answers and accessible data tables. Preserve all existing calculation rules, numeric results, ties, and empty/error states. Ensure at least three distinct chart types across Q1–Q10. Label axes, units, and legends clearly.
+
+  2. Add a visible, accessible light/dark theme toggle with saved preference. Both themes must keep charts, tables, controls, map markers, popups, and attribution readable.
+
+  3. Apply the bundled open-source Liberation Sans font throughout the site. Create a consistent palette, spacing, headings, styled controls, and a distinct accent for answer winners, including ties. Improve section navigation and phone layouts. Keep content readable without page-level horizontal scrolling; make wide tables adapt appropriately.
+
+  4. Update README with the project title, live website URL, features, data/methods, and accurate tool/model information. Do not invent information. Preserve Insights, the source CSV, and existing Explore functionality.
+
+  Verify representative Q7–Q10 inputs independently against the CSV, chart/table/answer agreement, all 12 Q9 months, Q10 histogram totals and median, both themes, keyboard controls, and desktop/phone layouts. Check that Explore filters do not change the graded question results. Clearly distinguish actual browser checks from simulated checks.
+
+  Do not start an HTTP server. Inspect intended changes before committing. Include the required project log, but exclude temporary test files. Push the feature branch and open one PR titled “Round 3: Charts, theme, and final design”. Do not merge. Report the PR URL, verification results, and any remaining limitations.
+  ```
+
+- **Also asked:**
+
+  ```text
+  Update README.md in place instead of deleting it. Replace the starter content with the requested project documentation, keeping README.md present. Continue the remaining verification and open the requested PR without merging.
+  ```
+
+- **Agent produced:** Added responsive SVG charts for Q7–Q10, with chart winners marked and Q9 showing all 12 months. Added the saved, keyboard-operable theme toggle and responsive visual styling in `index.html`; updated `README.md` in place with verified project, data, methodology, tool, and model information. Preserved Insights, Explore, source data, and existing question calculations. Added this project log entry.
+- **Checked or changed:** Independent CSV calculations confirmed Q7's 18 cities and Champaign's $215,000 lowest median for exactly 3 bedrooms (1,106 qualifying sales); Q8's 17 cities and Champaign/Madison tie at 6 days (3,914 qualifying sales across tied cities); Q9's Madison 2024 total of 1,674, with August highest at 195, and Ann Arbor 2023's January/February zeros; Q10's 3,169 Purdue-area sales for a $400,000 budget and minimum 3 bedrooms, median 3.8 miles, and histogram bin counts summing to 3,169. A Chromium fixture ran the production page code against the CSV with only its fetch transport replaced: chart/table/answer values agreed, all 12 Q9 points and rows appeared, Q10 bins and median matched, and empty/error states behaved as expected. Changing Explore filters left Q7–Q10 results unchanged. At 375, 390, 768, and 1,366 CSS pixels, no page-level horizontal overflow was found; narrow chart regions scroll locally. Keyboard Space toggled themes, updated `aria-pressed`, saved the preference, and the final style check confirmed contrasting winner accents in both themes. The fixture used the bundled Liberation Sans font. A first smoke-check queried guessed element IDs and found no matches; I inspected the actual markup and reran the check with the correct selectors. An initial README delete/recreate patch was rejected; I then updated the existing README in place, as requested. Direct `file://` loading of the production page cannot fetch the relative CSV in Chromium, so the browser fixture embedded the unchanged CSV and replaced only that fetch; no HTTP server was started. Map colors for markers, popups, and attribution were checked with simulated Leaflet-like elements, not the real Leaflet map: the external CDN did not resolve, so actual Leaflet and tile rendering remain unverified. The source CSV and other dataset files were not edited.
+
+## 2026-12-13 — PR #10 corrections: responsive charts and model label
+
+- **Asked:**
+
+  ```text
+  Please correct these two issues in the existing PR #10:
+
+  1. README incorrectly says this session used Auto mode. The actual session model selector displays “Copilot Fusion”. Document GitHub Copilot with the displayed label “Copilot Fusion”; do not guess the underlying model. Correct any corresponding inaccurate documentation.
+
+  2. The new question charts have a 45rem minimum width on phones, requiring horizontal scrolling to read them. Make Q7–Q10 charts genuinely fit narrow screens with readable labels, axes, and values. Do not merely hide or clip overflowing content. Verify at 375px and 390px that the full charts can be read without horizontal scrolling.
+
+  Preserve calculations, answers, tables, Insights, and Explore behavior. Update the same PR and the required project log. Clearly report verification limitations. Do not merge.
+  ```
+
+- **Agent produced:** Corrected the README to identify GitHub Copilot with the displayed “Copilot Fusion” label without inferring an underlying model. Removed the chart minimum-width scrolling behavior and added width-aware compact layouts for Q7–Q10, with chart redraws on viewport resize. Compact Q7/Q8 place city and value labels above their bars/dots; Q9 and Q10 use mobile-sized axes and tick spacing.
+- **Checked or changed:** Actual Chromium fixture checks at 375px and 390px used the production HTML/JavaScript with only CSV fetch replaced by the unchanged local CSV. All four chart SVGs fit their containers exactly (303px at 375 viewport, 318px at 390); each chart's scroll width equaled its visible width, all chart text bounding boxes remained inside the SVG, and the page had no horizontal overflow. At 375px, representative controls still produced Q7's 18-city result and $215,000 Champaign winner; Q8's 17 cities and Champaign/Madison tie at 6 days; Q9's 12 Madison 2024 months and August maximum of 195; and Q10's 3,169 Purdue sales, 14 histogram bins, and exact 3.8-mile median. The browser fixture embeds the unchanged CSV because Chromium blocks the production page's relative CSV fetch under `file://`; it does not verify a hosted production fetch. The real Leaflet map and tiles remain unverified because the CDN could not resolve. No HTTP server was started, and no dataset file was changed.

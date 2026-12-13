@@ -1,53 +1,34 @@
-# [Your site's title]
+# College-town home sales: ten questions
 
-## Start here (delete this section before you submit)
+An interactive, data-driven report on completed home sales in college towns.
 
-This repository is your starting point for the Home Sales case. It already holds the dataset, its description sheet, project instructions for your AI coding agent, and outlines of the README and agent log that the case asks for.
+## Live website
 
-1. **Turn on GitHub Pages.** In this repository, open **Settings**, then **Pages**. Under "Build and deployment," set **Source** to **GitHub Actions**. GitHub may suggest workflows to add. Skip them: this repository already has one, `.github/workflows/pages.yml`.
-2. **Publish for the first time.** Open the **Actions** tab, choose **Publish site to GitHub Pages** in the sidebar, click **Run workflow**, then click **Run workflow** again to confirm. If the tab already shows a failed run from when you created the repository, that's expected: Pages wasn't turned on yet. When the new run shows a green check, your site is at `https://your-username.github.io/your-repo-name/`. It shows a placeholder page until you replace `index.html`.
+https://yueli0410.github.io/college-town-home-sales/
 
-    From then on, every push to the main branch publishes the site within a few minutes. If the live site doesn't show a change, open the **Actions** tab. A red X means the publish failed, and the run's log says why.
-3. **Open the repository in your AI coding agent.** Its project instructions are in `AGENTS.md`. If your agent reads its instructions from a file with a different name, check its documentation and copy `AGENTS.md` to that name. Add to the instructions as you learn what your agent needs.
-4. **Read `docs/data_description_sheet.md`** before you ask the agent for any analysis.
-5. **Build in small steps,** as the setup guide describes. Add an entry to `AGENT_LOG.md` each time you work with the agent.
-6. **Fill in every section below** before you submit.
+## Features
 
-| Path | What it is |
-|---|---|
-| `index.html` | A placeholder page. Replace it with your site. |
-| `data/college_town_home_sales.csv` | The dataset, version 1.0: 35,442 rows. Your site reads this file. |
-| `data/college_town_home_sales.xlsx`, `.sqlite`, `.duckdb`, `.parquet` | The same data in Excel, SQLite, DuckDB and Parquet formats, with identical values |
-| `docs/data_description_sheet.md` | What every column means, and five problems in the data |
-| `AGENTS.md` | Project instructions for your AI coding agent |
-| `AGENT_LOG.md` | Your agent log |
-| `scripts/` | Scripts that make smaller data files for the site |
-| `.github/workflows/pages.yml` | Publishes the site to GitHub Pages each time you push to main. It publishes your files as they are. If you switch to a framework that needs a build step, have your agent update it. |
+- Ten questions with written findings and charts. Q7–Q10 include accessible data tables and recalculate with their question-specific controls; Q1–Q6 use the full dataset.
+- Q7 city median-price bars, Q8 city median days-on-market dots, Q9 a 12-month sales line, and Q10 a miles-to-campus histogram with the exact median marked.
+- Explore filters, a map of city-level median coordinates, shareable filter URLs, a two-city comparison, and sortable city results. Explore filters do not change the question results.
+- Responsive layouts, keyboard-visible focus, a saved light/dark theme, and bundled Liberation Sans.
 
-Don't edit any of the five dataset files. Your site needs only the CSV file. The other formats make it easier to check numbers a second way, for example with a pivot table in Excel or a SQL query on the SQLite file. In SQLite and DuckDB, the table is named `home_sales`.
+## Data and methods
 
-## What this site is for
+The site reads `data/college_town_home_sales.csv`: 35,442 completed sales collected in March 2026 across 18 cities and towns near 11 campuses. The source values are reported by the collection source and have not been independently verified against county records. The dataset description and caveats are in [`docs/data_description_sheet.md`](docs/data_description_sheet.md).
 
-_Replace this line with your site's question and audience, or a short description of the site._
+Most price analyses include sales from $10,000 through $5,000,000 inclusive. Q2 uses every numeric price; Q3 compares all-price and in-range rankings; Q9 includes every row with a valid `sale_date`, regardless of price. Q7 groups in-range sales by city and state for the selected exact bedroom count. Q8 uses its inclusive in-range price endpoints and requires both `list_date` and `contract_date`; days on market is the calendar-day difference from listing to contract. Q10 filters in-range sales by campus, maximum budget, and minimum bedrooms, then reports median straight-line miles to campus. Its histogram uses one-mile bins and places the marker at the unrounded median.
 
-## Live site
+Blank dates are missing, not zero. City and state are grouped together, campus areas use the `university` field, and `listing_id` identifies rows; homes are not deduplicated by street address. Explore map locations use each city's median latitude and median longitude from the full CSV.
 
-https://your-username.github.io/your-repo-name/
+To refresh the Q1 median-price table from the source CSV, run `python3 scripts/update_median_sale_prices.py` from the repository root. GitHub Pages publishes the repository files as-is; the site has no build step or server-side code.
 
-## Data notes
+## Tools and model
 
-_Replace this line. Say which rows you left out and why, and how each figure on the site is defined. "Five things that will bite you" in the description sheet lists the problems to cover._
+The site uses plain HTML, CSS, and JavaScript with native SVG charts. Leaflet 1.9.4 is loaded from jsDelivr for the Explore map, which uses OpenStreetMap tiles and attribution. Liberation Sans is bundled under `assets/` with its license.
 
-Run `python3 scripts/update_median_sale_prices.py` from the repository root to refresh the median sale price table in `index.html` from the CSV.
-
-## Tools we used
-
-_Replace this line with your AI coding agent or agents, and any libraries and other tools you used._
+This round used GitHub Copilot with the model selector label “Copilot Fusion”; the underlying model was not separately identified. Independent CSV checks used Python. Browser checks used Playwright; repository and pull-request operations used Git and the GitHub CLI.
 
 ## Citation
 
 College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.
-
-## Who did what
-
-_For teams: replace this line with each member's name and what they did. If you worked alone, delete this section._
