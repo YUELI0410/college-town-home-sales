@@ -65,3 +65,20 @@ Copy this outline for each entry:
 
 - **Agent produced:** Extended `index.html` with a Leaflet/OpenStreetMap map, URL-backed Explore filters, comparison cards and chart, accessible sortable city summary, and responsive layouts. Added the map and comparison methodology. Adjusted Q6's tablet layout after browser inspection found horizontal overflow at 768px. No dataset file was changed.
 - **Checked or changed:** Compared the Round 2 calculations with independent CSV calculations for three combined-filter cases: Madison (434 sales; $410,500 median), all cities (139; $197,000), and Urbana (6; $203,750). Compared all 18 map centers with Python medians from the full CSV. A direct comparison with `origin/main` showed Q1–Q10 input summaries unchanged. A production-code browser fixture verified URL restoration, back/forward, reset, malformed values, clipboard success feedback, numeric sorting in both directions, comparison no-result/tie cases, and responsive layouts at 375px and 768px; Q1–Q10 answers and Insights remained present. A separate isolated map shim confirmed marker/dropdown synchronization, accessibility labels, 18 selectable cities during an empty result, and Gainesville's median coordinates. This shim did not verify the real Leaflet map: the CDN could not resolve in this environment, and production Leaflet plus map tiles did not load. No HTTP server was started, and the temporary fixtures were removed.
+
+## 2026-12-13 — Mobile results sorting correction
+
+- **Asked:**
+
+  ```text
+  Please make these corrections in the existing PR #9 before merging:
+
+  1. At widths below 640px, the results-table header is visually clipped, hiding all sorting buttons. Provide visible, keyboard-accessible mobile sorting controls for city, median price, and count, including ascending/descending state. Keep them synchronized with the desktop table sorting.
+
+  2. Fix the corrupted currency amounts in the PR description. The documented results are Madison: 434 sales / $410,500 median; all cities: 139 / $197,000; Urbana: 6 / $203,750. Use a body file or structured API argument so shell expansion cannot remove dollar signs and digits.
+
+  Verify mobile sorting in both directions and update the same PR. Preserve the explicit limitation that the real Leaflet map and map tiles have not been browser-verified. Do not merge.
+  ```
+
+- **Agent produced:** Added visible mobile sort buttons for city, median price, and qualifying sales, with keyboard access, active direction labels, and shared sorting state with desktop headers.
+- **Checked or changed:** In a 375px browser viewport, confirmed all three mobile sort controls are visible, their ascending and descending orders are correct, direction and `aria-sort` labels stay synchronized with desktop sorting, and the page has no horizontal overflow. Kept the real Leaflet and tile verification limitation in the PR description; no map shim was used for this check.

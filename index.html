@@ -286,6 +286,7 @@
     .explore-section .leaflet-marker-icon.explore-city-marker:focus-visible { outline: 3px solid #e29a37; outline-offset: 2px; }
     .explore-section .leaflet-marker-icon.explore-city-marker.selected { border-color: #7a3a16; background: #ba5b26; transform: scale(1.2); }
     .explore-table-wrap { margin-top: 1.25rem; }
+    .explore-mobile-sort { display: none; }
     .explore-results-table { width: 100%; border-collapse: collapse; text-align: left; }
     .explore-results-table th, .explore-results-table td { padding: 0.55rem 0.65rem; border-bottom: 1px solid #e8edf3; }
     .explore-results-table th { color: #536177; font-size: 0.82rem; }
@@ -306,10 +307,11 @@
       cursor: pointer;
     }
     .explore-sort-button:hover { color: #174b81; background: #edf5fd; }
-    .explore-sort-button:focus-visible, .comparison-select:focus-visible, .explore-copy:focus-visible {
+    .explore-sort-button:focus-visible, .explore-mobile-sort-button:focus-visible, .comparison-select:focus-visible, .explore-copy:focus-visible {
       outline: 3px solid #e29a37;
       outline-offset: 2px;
     }
+    .explore-mobile-sort-status { margin: 0.45rem 0 0; color: #536177; font-size: 0.82rem; }
     .explore-sort-icon { width: 0.8rem; height: 0.9rem; color: #8a97a8; }
     th[aria-sort="ascending"] .explore-sort-icon, th[aria-sort="descending"] .explore-sort-icon { color: #174b81; }
     th[aria-sort="descending"] .explore-sort-icon { transform: rotate(180deg); }
@@ -376,6 +378,30 @@
       .explore-results-grid { grid-template-columns: 1fr; }
       .explore-panel, .explore-comparison { padding: 0.85rem; }
       #explore-map { height: 20rem; }
+      .explore-mobile-sort { display: block; margin-bottom: 0.75rem; }
+      .explore-mobile-sort-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+      .explore-mobile-sort-button {
+        display: flex;
+        min-width: 0;
+        min-height: 2.7rem;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+        padding: 0.35rem;
+        border: 1px solid #c8d5e3;
+        border-radius: 0.4rem;
+        color: #34445d;
+        background: #fff;
+        font: inherit;
+        font-size: 0.78rem;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      .explore-mobile-sort-button:hover { border-color: #2463a5; color: #174b81; background: #edf5fd; }
+      .explore-mobile-sort-button[aria-pressed="true"] { border-color: #2463a5; color: #174b81; background: #edf5fd; box-shadow: inset 0 0 0 1px #2463a5; }
+      .explore-mobile-sort-button svg { width: 0.7rem; height: 0.7rem; flex: 0 0 auto; color: #8a97a8; }
+      .explore-mobile-sort-button[aria-pressed="true"] svg { color: #174b81; }
+      .explore-mobile-sort-button[data-direction="descending"] svg { transform: rotate(180deg); }
       .explore-results-table thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
       .explore-results-table, .explore-results-table tbody { display: block; width: 100%; }
       .explore-results-table tr:not(.empty-table-row) {
@@ -526,6 +552,14 @@
           </div>
           <ol class="explore-chart" id="explore-chart" aria-label="Median sale price and qualifying sale count for each city and state"></ol>
           <div class="explore-table-wrap">
+            <div class="explore-mobile-sort" role="group" aria-label="Sort city summary">
+              <div class="explore-mobile-sort-buttons">
+                <button class="explore-mobile-sort-button" type="button" data-sort="name" aria-label="Sort by city and state ascending" aria-pressed="true"><span>City / state</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 1.5 6h3v5h3V6h3L6 1Z" fill="currentColor"/></svg></button>
+                <button class="explore-mobile-sort-button" type="button" data-sort="median" aria-label="Sort by median sale price ascending" aria-pressed="false"><span>Median price</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 1.5 6h3v5h3V6h3L6 1Z" fill="currentColor"/></svg></button>
+                <button class="explore-mobile-sort-button" type="button" data-sort="count" aria-label="Sort by qualifying sales ascending" aria-pressed="false"><span>Sales</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 1.5 6h3v5h3V6h3L6 1Z" fill="currentColor"/></svg></button>
+              </div>
+              <p class="explore-mobile-sort-status" id="explore-mobile-sort-status" role="status" aria-live="polite">Sorted by City / state, ascending.</p>
+            </div>
             <table class="explore-results-table" id="explore-results-table" aria-label="Explore city summary">
               <thead>
                 <tr>
@@ -1364,6 +1398,8 @@
       const status = document.querySelector("#explore-status");
       const chart = document.querySelector("#explore-chart");
       const resultsBody = document.querySelector("#explore-results-body");
+      const mobileSortStatus = document.querySelector("#explore-mobile-sort-status");
+      const sortLabels = { name: "City / state", median: "Median sale price", count: "Qualifying sales" };
       const miles = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
       const defaults = {
         city: "any",
@@ -1549,6 +1585,14 @@
         for (const heading of document.querySelectorAll(".explore-results-table th")) {
           heading.setAttribute("aria-sort", heading.dataset.sort === sortKey ? sortDirection : "none");
         }
+        for (const button of document.querySelectorAll(".explore-mobile-sort-button")) {
+          const selected = button.dataset.sort === sortKey;
+          const direction = selected ? sortDirection : "ascending";
+          button.setAttribute("aria-pressed", String(selected));
+          button.setAttribute("aria-label", `Sort by ${sortLabels[button.dataset.sort]} ${direction}`);
+          button.dataset.direction = direction;
+        }
+        mobileSortStatus.textContent = `Sorted by ${sortLabels[sortKey]}, ${sortDirection}.`;
         resultsBody.replaceChildren();
         if (!sorted.length) {
           const row = document.createElement("tr");
@@ -1737,7 +1781,7 @@
         mapStatus.classList.add("error");
       }
 
-      document.querySelectorAll(".explore-sort-button").forEach((button) => {
+      document.querySelectorAll(".explore-sort-button, .explore-mobile-sort-button").forEach((button) => {
         button.addEventListener("click", () => {
           if (sortKey === button.dataset.sort) sortDirection = sortDirection === "ascending" ? "descending" : "ascending";
           else {
