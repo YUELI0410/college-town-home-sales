@@ -374,6 +374,36 @@
         </table>
       </div>
     </section>
+
+    <section aria-labelledby="insights-title">
+      <h2 id="insights-title">Insights</h2>
+      <h3>Data quality</h3>
+      <p>Sale-price outliers make a city mean sensitive to a small number of very large sales. The CSV contains 35,442 sales: 40 below $10,000 and 31 above $5,000,000. Most analyses use sale prices from $10,000 through $5,000,000 inclusive. This scope excludes clear errors, but it can also exclude legitimate luxury sales. Out-of-range sales are not automatically fake or impossible. Q2 uses all rows; Q3 compares mean-price rankings both with every row and with this in-scope group, so the two questions intentionally use different scopes.</p>
+      <p>Athens, GA has the largest all-row mean-versus-median gap: its $491,376.90 mean is 32.80% above its $370,000 median. Four Athens sales exceed $5 million, including a reported $81,510,000 sale, lifting the all-row mean; the in-scope mean is $455,638.72. The same scope changes the three cities' ranks: Athens moves from 9th to 11th, Madison rises from 10th to 9th, and State College rises from 11th to 10th. The table shows each mean and rank under both scopes. Rank 1 means the highest city mean.</p>
+      <div class="table-wrap">
+        <table class="comparison-table">
+          <caption>Mean sale price and rank by price scope</caption>
+          <thead>
+            <tr>
+              <th scope="col">City and state</th>
+              <th scope="col">All rows: mean</th>
+              <th scope="col">All rows: rank</th>
+              <th scope="col">In scope: mean</th>
+              <th scope="col">In scope: rank</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Athens, GA</th><td>$491,376.90</td><td>9</td><td>$455,638.72</td><td>11</td></tr>
+            <tr><th scope="row">Madison, WI</th><td>$477,144.44</td><td>10</td><td>$477,144.44</td><td>9</td></tr>
+            <tr><th scope="row">State College, PA</th><td>$473,504.15</td><td>11</td><td>$474,550.16</td><td>10</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Working with a coding agent</h3>
+      <p>I used a coding agent to accelerate building a public, interactive website from CSV data. It helped create the HTML and JavaScript, responsive tables, and the Q7–Q10 controls. I directed the work in small rounds, reviewed results before merging pull requests, and tested the published site with different filters. This kept the work incremental and made it easier to catch issues before they reached the main branch.</p>
+      <p>I caught wording in Q3 that called excluded sales “impossible prices.” I asked for it to be changed to “valid-price rule,” because a scope rule does not prove that every excluded sale is wrong. I did not personally write the code; I set direction and reviewed the output.</p>
+      <p>A pandas or SQL notebook would make calculations and spot checks more direct. Building and connecting a responsive interactive website would take more time with that approach. For this kind of website, I prefer a coding agent for implementation, while independently verifying important calculations in pandas or SQL before publication. That gives me a faster path to a usable site while keeping the key numbers accountable.</p>
+    </section>
   </main>
   <footer>
     <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
