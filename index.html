@@ -6,6 +6,7 @@
   <meta name="description" content="A data-driven report on home sales in college towns, answering ten questions.">
   <title>College-town home sales: ten questions</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <style>
     @font-face {
       font-family: "Liberation Sans";
@@ -250,6 +251,101 @@
     .lowest-city .explore-bar { background: #ba5b26; }
     .explore-price { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
     .explore-empty { padding: 1rem 0.25rem; color: #536177; }
+    .explore-results-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .explore-panel, .explore-comparison {
+      min-width: 0;
+      padding: 1.1rem;
+      border: 1px solid #dce5ef;
+      border-radius: 0.7rem;
+      background: #fff;
+    }
+    .explore-panel h3, .explore-comparison h3 { margin: 0 0 0.45rem; color: #102b55; font-size: 1.08rem; }
+    .explore-panel-note, .comparison-note { color: #536177; font-size: 0.88rem; }
+    #explore-map { width: 100%; height: 24rem; border: 1px solid #dce2e9; border-radius: 0.55rem; background: #eef3f8; }
+    .explore-map-status { margin: 0.55rem 0 0; color: #536177; font-size: 0.82rem; }
+    .explore-map-status.error { color: #842d25; }
+    .explore-section .leaflet-container { font: inherit; }
+    .explore-section .leaflet-popup-content { margin: 0.75rem 0.9rem; line-height: 1.45; }
+    .explore-section .leaflet-popup-content strong { color: #102b55; }
+    .explore-section .leaflet-marker-icon.explore-city-marker {
+      width: 1.25rem !important;
+      height: 1.25rem !important;
+      margin: -0.625rem !important;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #2463a5;
+      box-shadow: 0 1px 5px #17243a88;
+      cursor: pointer;
+    }
+    .explore-section .leaflet-marker-icon.explore-city-marker:hover,
+    .explore-section .leaflet-marker-icon.explore-city-marker:focus-visible { outline: 3px solid #e29a37; outline-offset: 2px; }
+    .explore-section .leaflet-marker-icon.explore-city-marker.selected { border-color: #7a3a16; background: #ba5b26; transform: scale(1.2); }
+    .explore-table-wrap { margin-top: 1.25rem; }
+    .explore-mobile-sort { display: none; }
+    .explore-results-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .explore-results-table th, .explore-results-table td { padding: 0.55rem 0.65rem; border-bottom: 1px solid #e8edf3; }
+    .explore-results-table th { color: #536177; font-size: 0.82rem; }
+    .explore-results-table td:nth-child(n + 2), .explore-results-table th:nth-child(n + 2) { text-align: right; font-variant-numeric: tabular-nums; }
+    .explore-results-table th[aria-sort="ascending"], .explore-results-table th[aria-sort="descending"] { color: #174b81; background: #edf5fd; }
+    .explore-sort-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-height: 2rem;
+      padding: 0.2rem 0.25rem;
+      border: 0;
+      border-radius: 0.25rem;
+      color: inherit;
+      background: transparent;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .explore-sort-button:hover { color: #174b81; background: #edf5fd; }
+    .explore-sort-button:focus-visible, .explore-mobile-sort-button:focus-visible, .comparison-select:focus-visible, .explore-copy:focus-visible {
+      outline: 3px solid #e29a37;
+      outline-offset: 2px;
+    }
+    .explore-mobile-sort-status { margin: 0.45rem 0 0; color: #536177; font-size: 0.82rem; }
+    .explore-sort-icon { width: 0.8rem; height: 0.9rem; color: #8a97a8; }
+    th[aria-sort="ascending"] .explore-sort-icon, th[aria-sort="descending"] .explore-sort-icon { color: #174b81; }
+    th[aria-sort="descending"] .explore-sort-icon { transform: rotate(180deg); }
+    .explore-results-table .empty-row { padding: 1rem 0.65rem; color: #536177; text-align: left !important; }
+    .comparison-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }
+    .comparison-select { width: 100%; min-height: 2.6rem; padding: 0.45rem 0.65rem; border: 1px solid #aeb8c6; border-radius: 0.4rem; color: #17243a; background: #fff; font: inherit; }
+    .comparison-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+    .comparison-card { min-width: 0; padding: 0.9rem; border: 1px solid #dce5ef; border-radius: 0.55rem; background: #f7faff; }
+    .comparison-city { display: block; color: #34445d; font-weight: 700; }
+    .comparison-median { display: block; margin-top: 0.35rem; color: #102b55; font-size: clamp(1.2rem, 3vw, 1.7rem); font-variant-numeric: tabular-nums; font-weight: 750; overflow-wrap: anywhere; }
+    .comparison-count { display: block; color: #536177; font-size: 0.84rem; }
+    .comparison-chart { display: grid; gap: 0.9rem; margin-top: 1rem; }
+    .comparison-chart-row { display: grid; grid-template-columns: minmax(7rem, 10rem) minmax(3rem, 1fr) minmax(5.5rem, auto); align-items: center; gap: 0.65rem; }
+    .comparison-chart-label { overflow-wrap: anywhere; font-size: 0.88rem; font-weight: 650; }
+    .comparison-chart-track { height: 1rem; overflow: hidden; border-radius: 1rem; background: #e9edf3; }
+    .comparison-chart-bar { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: #2463a5; }
+    .comparison-chart-row.tie .comparison-chart-bar { background: #ba5b26; }
+    .comparison-chart-value { text-align: right; font-size: 0.88rem; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+    .comparison-outcome { margin: 0.9rem 0 0; color: #34445d; font-weight: 650; }
+    .explore-actions { flex-wrap: wrap; }
+    .explore-copy {
+      min-height: 2.7rem;
+      padding: 0.5rem 0.9rem;
+      border: 1px solid #2463a5;
+      border-radius: 0.45rem;
+      color: #174b81;
+      background: #fff;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .explore-copy:hover { background: #edf5fd; }
+    .explore-copy-status { margin: 0; color: #536177; font-size: 0.9rem; }
+    .explore-copy-status.error { color: #842d25; }
     .methods-list { padding-left: 1.2rem; }
     .methods-list li { margin: 0.6rem 0; }
     .table-wrap { overflow-x: auto; }
@@ -264,12 +360,66 @@
     .error { background: #fff0ef; color: #842d25; }
     footer { padding: 1.5rem 0.25rem 0; color: #536177; font-size: 0.86rem; }
     footer p { margin-bottom: 0.35rem; }
+    @media (max-width: 900px) {
+      .q6-header { display: none; }
+      .q6-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.7rem; }
+      .q6-row .q6-track { grid-column: 1 / -1; grid-row: 2; }
+      .q6-row .q6-metric { grid-row: 3; min-width: 0; }
+      .q6-row .q6-metric:nth-child(4) { grid-column: 1; }
+      .q6-row .q6-metric:nth-child(5) { grid-column: 2; }
+      .q6-row .q6-metric:nth-child(6) { grid-column: 1 / -1; }
+    }
     @media (max-width: 640px) {
       main { border-radius: 0.65rem; }
       .explore-section { padding: 1.1rem; }
       .explore-kpis { gap: 0.65rem; }
       .explore-kpi { padding: 0.8rem; }
       .explore-range { gap: 0.65rem; }
+      .explore-results-grid { grid-template-columns: 1fr; }
+      .explore-panel, .explore-comparison { padding: 0.85rem; }
+      #explore-map { height: 20rem; }
+      .explore-mobile-sort { display: block; margin-bottom: 0.75rem; }
+      .explore-mobile-sort-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+      .explore-mobile-sort-button {
+        display: flex;
+        min-width: 0;
+        min-height: 2.7rem;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+        padding: 0.35rem;
+        border: 1px solid #c8d5e3;
+        border-radius: 0.4rem;
+        color: #34445d;
+        background: #fff;
+        font: inherit;
+        font-size: 0.78rem;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      .explore-mobile-sort-button:hover { border-color: #2463a5; color: #174b81; background: #edf5fd; }
+      .explore-mobile-sort-button[aria-pressed="true"] { border-color: #2463a5; color: #174b81; background: #edf5fd; box-shadow: inset 0 0 0 1px #2463a5; }
+      .explore-mobile-sort-button svg { width: 0.7rem; height: 0.7rem; flex: 0 0 auto; color: #8a97a8; }
+      .explore-mobile-sort-button[aria-pressed="true"] svg { color: #174b81; }
+      .explore-mobile-sort-button[data-direction="descending"] svg { transform: rotate(180deg); }
+      .explore-results-table thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+      .explore-results-table, .explore-results-table tbody { display: block; width: 100%; }
+      .explore-results-table tr:not(.empty-table-row) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0.35rem 0.8rem;
+        margin: 0.55rem 0;
+        padding: 0.7rem;
+        border: 1px solid #e1e8f0;
+        border-radius: 0.5rem;
+      }
+      .explore-results-table td { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.25rem 0; border: 0; text-align: right; overflow-wrap: anywhere; }
+      .explore-results-table td:first-child { grid-column: 1 / -1; justify-content: flex-start; font-weight: 700; }
+      .explore-results-table td:not(:first-child)::before { color: #536177; content: attr(data-label); text-align: left; }
+      .explore-results-table td:nth-child(n + 2) { white-space: normal; }
+      .comparison-chart-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.65rem; }
+      .comparison-chart-track { grid-column: 1 / -1; grid-row: 2; }
+      .comparison-chart-value { grid-column: 2; grid-row: 1; }
       .explore-chart-row {
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 0.35rem 0.7rem;
@@ -284,16 +434,10 @@
       .city-name { grid-column: 1; grid-row: 1; }
       .series-row { grid-template-columns: 3.8rem minmax(3rem, 1fr) 7.5rem; gap: 0.5rem; }
       .rank-header, .q4-header { display: none; }
-      .q5-header, .q6-header { display: none; }
+      .q5-header { display: none; }
       .q5-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.7rem; }
       .q5-row .q5-track { grid-column: 1 / -1; grid-row: 2; }
       .q5-row .q5-count { grid-column: 1 / -1; grid-row: 3; }
-      .q6-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.7rem; }
-      .q6-row .q6-track { grid-column: 1 / -1; grid-row: 2; }
-      .q6-row .q6-metric { grid-row: 3; }
-      .q6-row .q6-metric:nth-child(4) { grid-column: 1; }
-      .q6-row .q6-metric:nth-child(5) { grid-column: 2; }
-      .q6-row .q6-metric:nth-child(6) { grid-column: 1 / -1; }
       .rank-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.45rem 0.7rem; }
       .rank-track { grid-column: 1 / -1; grid-row: 2; }
       .rank-values { display: grid; grid-column: 1 / -1; grid-row: 3; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
@@ -309,6 +453,7 @@
     @media (max-width: 390px) {
       .explore-kpis { grid-template-columns: 1fr; }
       .explore-range { grid-template-columns: 1fr; }
+      .comparison-controls, .comparison-cards { grid-template-columns: 1fr; }
       .series-row { grid-template-columns: 3.5rem minmax(2rem, 1fr) 6.7rem; gap: 0.35rem; font-size: 0.9rem; }
       .rank-values { gap: 0.25rem; }
       .rank-value { font-size: 0.82rem; }
@@ -388,13 +533,63 @@
       </div>
       <div class="explore-actions">
         <button class="explore-reset" id="explore-reset" type="button">Reset filters</button>
+        <button class="explore-copy" id="explore-copy" type="button">Copy view link</button>
         <p class="explore-status" id="explore-status" role="status" aria-live="polite">Loading the sales data…</p>
+        <p class="explore-copy-status" id="explore-copy-status" role="status" aria-live="polite"></p>
       </div>
-      <p class="chart-heading">Median sale price by city and state</p>
-      <div class="chart-legend" aria-label="Chart key">
-        <span><span class="legend-swatch explore-lowest-swatch"></span>Lowest city median; ties highlighted</span>
+      <div class="explore-results-grid">
+        <div class="explore-panel">
+          <h3>Sales map</h3>
+          <p class="explore-panel-note">Each marker is placed at the median latitude and longitude of that city's full CSV sales. Select a marker to filter Explore; markers stay available for every city.</p>
+          <div id="explore-map" role="region" aria-label="Map of the 18 cities in the dataset"></div>
+          <p id="explore-map-status" class="explore-map-status" role="status" aria-live="polite">Loading city locations…</p>
+        </div>
+        <div class="explore-panel">
+          <h3>Filtered city results</h3>
+          <p class="explore-panel-note">Median sale price by city and state; orange highlights the lowest median, including ties.</p>
+          <div class="chart-legend" aria-label="Chart key">
+            <span><span class="legend-swatch explore-lowest-swatch"></span>Lowest city median; ties highlighted</span>
+          </div>
+          <ol class="explore-chart" id="explore-chart" aria-label="Median sale price and qualifying sale count for each city and state"></ol>
+          <div class="explore-table-wrap">
+            <div class="explore-mobile-sort" role="group" aria-label="Sort city summary">
+              <div class="explore-mobile-sort-buttons">
+                <button class="explore-mobile-sort-button" type="button" data-sort="name" aria-label="Sort by city and state ascending" aria-pressed="true"><span>City / state</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 1.5 6h3v5h3V6h3L6 1Z" fill="currentColor"/></svg></button>
+                <button class="explore-mobile-sort-button" type="button" data-sort="median" aria-label="Sort by median sale price ascending" aria-pressed="false"><span>Median price</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 1.5 6h3v5h3V6h3L6 1Z" fill="currentColor"/></svg></button>
+                <button class="explore-mobile-sort-button" type="button" data-sort="count" aria-label="Sort by qualifying sales ascending" aria-pressed="false"><span>Sales</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 1.5 6h3v5h3V6h3L6 1Z" fill="currentColor"/></svg></button>
+              </div>
+              <p class="explore-mobile-sort-status" id="explore-mobile-sort-status" role="status" aria-live="polite">Sorted by City / state, ascending.</p>
+            </div>
+            <table class="explore-results-table" id="explore-results-table" aria-label="Explore city summary">
+              <thead>
+                <tr>
+                  <th scope="col" data-sort="name" aria-sort="ascending"><button class="explore-sort-button" type="button" data-sort="name">City / state<svg class="explore-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 1.5 6h3v5h3V6h3L6 1Z" fill="currentColor"/></svg></button></th>
+                  <th scope="col" data-sort="median" aria-sort="none"><button class="explore-sort-button" type="button" data-sort="median">Median sale price<svg class="explore-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 1.5 6h3v5h3V6h3L6 1Z" fill="currentColor"/></svg></button></th>
+                  <th scope="col" data-sort="count" aria-sort="none"><button class="explore-sort-button" type="button" data-sort="count">Qualifying sales<svg class="explore-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 1.5 6h3v5h3V6h3L6 1Z" fill="currentColor"/></svg></button></th>
+                </tr>
+              </thead>
+              <tbody id="explore-results-body"><tr class="empty-table-row"><td class="empty-row" colspan="3">Loading the sales data…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-      <ol class="explore-chart" id="explore-chart" aria-label="Median sale price and qualifying sale count for each city and state"></ol>
+      <div class="explore-comparison" aria-labelledby="comparison-title">
+        <h3 id="comparison-title">Compare two cities</h3>
+        <p class="comparison-note">These selectors independently choose the two cities for this comparison. They use the Explore year, bedroom, price, distance, and basement filters, but do not change the Explore city filter or map selection.</p>
+        <div class="comparison-controls">
+          <div class="filter-field">
+            <label for="comparison-city-a">First city</label>
+            <select class="comparison-select" id="comparison-city-a" disabled><option>Loading cities…</option></select>
+          </div>
+          <div class="filter-field">
+            <label for="comparison-city-b">Second city</label>
+            <select class="comparison-select" id="comparison-city-b" disabled><option>Loading cities…</option></select>
+          </div>
+        </div>
+        <div class="comparison-cards" id="comparison-cards" aria-live="polite"></div>
+        <div class="comparison-chart" id="comparison-chart" role="img" aria-label="Comparison of filtered median sale prices for the selected cities"></div>
+        <p class="comparison-outcome" id="comparison-outcome" role="status" aria-live="polite"></p>
+      </div>
     </section>
 
     <section aria-labelledby="methods-title">
@@ -404,6 +599,8 @@
         <li><strong>Geography:</strong> City results group by city and state together. Campus-area results group by the assigned <code>university</code> value; this is not the same as grouping by city.</li>
         <li><strong>Days on market:</strong> Calculated as <code>contract_date</code> minus <code>list_date</code> in calendar days. Both dates are required; a blank date is missing, not zero.</li>
         <li><strong>Missing values:</strong> Blank basement values are Unknown, never No. Other missing fields are excluded only from calculations that need them.</li>
+        <li><strong>Explore map:</strong> Each marker uses the independent median latitude and median longitude of every sale in that city in the full CSV. The map uses OpenStreetMap tiles with attribution; selecting a marker applies the city filter.</li>
+        <li><strong>Explore comparison:</strong> The two comparison cities are selected independently of the Explore city filter. They use the Explore year, exact bedroom count, price, distance, and basement filters.</li>
         <li><strong>Row identity:</strong> <code>listing_id</code> is the key. Rows are not deduplicated by street address because different homes can share an address.</li>
         <li><strong>Question exceptions:</strong> Q2 uses all prices without the usual price scope. Q3 explicitly compares all-price and in-scope rankings. Q9 includes every row with a valid <code>sale_date</code>, regardless of sale price.</li>
         <li><strong>Dataset citation:</strong> College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</li>
@@ -626,6 +823,7 @@
     <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
     <p>Source file: <code>data/college_town_home_sales.csv</code>.</p>
   </footer>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const DATA_URL = "data/college_town_home_sales.csv";
     const MIN_VALID_PRICE = 10_000;
@@ -708,6 +906,7 @@
       let headers;
       const cities = new Map();
       const campuses = new Map();
+      const cityCoordinates = new Map();
       const q7Records = [];
       const q8Records = [];
       const q9Records = [];
@@ -728,6 +927,14 @@
         if (!record.city || !record.state || !Number.isFinite(price)) {
           throw new Error("A row is missing a city, state, or numeric sale price.");
         }
+        const latitude = Number(record.latitude);
+        const longitude = Number(record.longitude);
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+          throw new Error("A row is missing a numeric latitude or longitude.");
+        }
+        if (!cityCoordinates.has(name)) cityCoordinates.set(name, { latitudes: [], longitudes: [] });
+        cityCoordinates.get(name).latitudes.push(latitude);
+        cityCoordinates.get(name).longitudes.push(longitude);
         const exploreDate = record.sale_date.trim() ? parseCalendarDate(record.sale_date) : null;
         const exploreBeds = record.beds.trim() ? Number(record.beds) : null;
         const exploreDistance = record.miles_to_campus.trim() ? Number(record.miles_to_campus) : null;
@@ -874,6 +1081,12 @@
         sales: campus.taxSales,
         rate: campus.taxSalePrice ? campus.taxUnits / campus.taxSalePrice * 10 : null
       }));
+      const cityLocations = [...cityCoordinates].map(([name, coordinates]) => ({
+        name,
+        latitude: median(coordinates.latitudes),
+        longitude: median(coordinates.longitudes),
+        sales: coordinates.latitudes.length
+      }));
       return {
         valid,
         all,
@@ -886,6 +1099,7 @@
         q9Records,
         q10Records,
         exploreRecords,
+        cityLocations,
         distanceBounds: { minimum: minimumDistance, maximum: maximumDistance },
         cityNames: [...cities.keys()].sort((a, b) => a.localeCompare(b)),
         campusNames: [...campuses.keys()].sort((a, b) => a.localeCompare(b)),
@@ -1168,7 +1382,7 @@
       table.append(row);
     }
 
-    function setupExplore(records, cityNames, saleYears, bedroomValues, distanceBounds) {
+    function setupExplore(records, cityNames, saleYears, bedroomValues, distanceBounds, cityLocations) {
       const citySelect = document.querySelector("#explore-city");
       const yearSelect = document.querySelector("#explore-year");
       const bedsSelect = document.querySelector("#explore-beds");
@@ -1183,14 +1397,32 @@
       const medianValue = document.querySelector("#explore-median");
       const status = document.querySelector("#explore-status");
       const chart = document.querySelector("#explore-chart");
+      const resultsBody = document.querySelector("#explore-results-body");
+      const mobileSortStatus = document.querySelector("#explore-mobile-sort-status");
+      const sortLabels = { name: "City / state", median: "Median sale price", count: "Qualifying sales" };
       const miles = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+      const defaults = {
+        city: "any",
+        year: "any",
+        beds: "any",
+        priceMin: MIN_VALID_PRICE,
+        priceMax: MAX_VALID_PRICE,
+        distanceMin: distanceBounds.minimum,
+        distanceMax: distanceBounds.maximum,
+        basement: "any"
+      };
+      let sortKey = "name";
+      let sortDirection = "ascending";
+      const markers = new Map();
 
-      const fillOptions = (select, values, label) => {
+      const fillOptions = (select, values, label, includeAny = true) => {
         select.replaceChildren();
-        const any = document.createElement("option");
-        any.value = "any";
-        any.textContent = "Any";
-        select.append(any);
+        if (includeAny) {
+          const any = document.createElement("option");
+          any.value = "any";
+          any.textContent = "Any";
+          select.append(any);
+        }
         values.forEach((value) => {
           const option = document.createElement("option");
           option.value = String(value);
@@ -1202,6 +1434,13 @@
       fillOptions(citySelect, cityNames, (name) => name);
       fillOptions(yearSelect, saleYears, String);
       fillOptions(bedsSelect, bedroomValues, String);
+      for (const select of [document.querySelector("#comparison-city-a"), document.querySelector("#comparison-city-b")]) {
+        fillOptions(select, cityNames, (name) => name, false);
+      }
+      const compareCityA = document.querySelector("#comparison-city-a");
+      const compareCityB = document.querySelector("#comparison-city-b");
+      if (cityNames.length) compareCityA.value = cityNames[0];
+      if (cityNames.length > 1) compareCityB.value = cityNames[1];
 
       if (!Number.isFinite(distanceBounds.minimum) || !Number.isFinite(distanceBounds.maximum)) {
         throw new Error("No numeric miles_to_campus values are available for the distance filter.");
@@ -1212,117 +1451,351 @@
         control.min = String(distanceBounds.minimum);
         control.max = String(distanceBounds.maximum);
       }
-      distanceMinSlider.value = String(distanceBounds.minimum);
-      distanceMaxSlider.value = String(distanceBounds.maximum);
-      distanceMinInput.value = String(distanceBounds.minimum);
-      distanceMaxInput.value = String(distanceBounds.maximum);
 
-      const showEmpty = (message, isError = false) => {
-        countValue.textContent = isError ? "—" : "0";
+      const readControls = () => ({
+        city: citySelect.value,
+        year: yearSelect.value,
+        beds: bedsSelect.value,
+        priceMin: priceMinInput.value.trim() === "" ? NaN : Number(priceMinInput.value),
+        priceMax: priceMaxInput.value.trim() === "" ? NaN : Number(priceMaxInput.value),
+        distanceMin: distanceMinInput.value.trim() === "" ? NaN : Number(distanceMinInput.value),
+        distanceMax: distanceMaxInput.value.trim() === "" ? NaN : Number(distanceMaxInput.value),
+        basement: basementSelect.value
+      });
+      const setControls = (filters) => {
+        citySelect.value = filters.city;
+        yearSelect.value = filters.year;
+        bedsSelect.value = filters.beds;
+        basementSelect.value = filters.basement;
+        priceMinInput.value = String(filters.priceMin);
+        priceMaxInput.value = String(filters.priceMax);
+        distanceMinInput.value = String(filters.distanceMin);
+        distanceMaxInput.value = String(filters.distanceMax);
+        distanceMinSlider.value = String(filters.distanceMin);
+        distanceMaxSlider.value = String(filters.distanceMax);
+      };
+      const validateFilters = (filters) => {
+        if (filters.city !== "any" && !cityNames.includes(filters.city)) return "Choose a city from the available list.";
+        if (filters.year !== "any" && !saleYears.includes(Number(filters.year))) return "Choose a sale year from the available list.";
+        if (filters.beds !== "any" && !bedroomValues.includes(Number(filters.beds))) return "Choose an exact bedroom count from the available list.";
+        if (!["any", "yes", "no", "unknown"].includes(filters.basement)) return "Choose a valid basement state.";
+        if (![filters.priceMin, filters.priceMax].every((value) => Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER)) {
+          return "Enter numeric minimum and maximum sale prices.";
+        }
+        if (filters.priceMin > filters.priceMax) return "The minimum sale price must be less than or equal to the maximum sale price.";
+        if (![filters.distanceMin, filters.distanceMax].every(Number.isFinite)) return "Enter numeric minimum and maximum campus distances.";
+        if (
+          filters.distanceMin < distanceBounds.minimum || filters.distanceMin > distanceBounds.maximum ||
+          filters.distanceMax < distanceBounds.minimum || filters.distanceMax > distanceBounds.maximum
+        ) {
+          return `Campus distances must stay within ${miles.format(distanceBounds.minimum)}–${miles.format(distanceBounds.maximum)} miles, the CSV bounds.`;
+        }
+        if (filters.distanceMin > filters.distanceMax) return "The minimum campus distance must be less than or equal to the maximum distance.";
+        return "";
+      };
+      const readUrl = () => {
+        const params = new URLSearchParams(window.location.search);
+        const filters = { ...defaults };
+        let invalid = false;
+        const numericValue = (value) => /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim())
+          ? Number(value)
+          : NaN;
+        const city = params.get("city");
+        if (city !== null) {
+          if (city === "any" || cityNames.includes(city)) filters.city = city;
+          else invalid = true;
+        }
+        const year = params.get("year");
+        if (year !== null) {
+          if (year === "any" || saleYears.includes(Number(year)) && /^\d{4}$/.test(year)) filters.year = year;
+          else invalid = true;
+        }
+        const beds = params.get("beds");
+        if (beds !== null) {
+          if (beds === "any" || bedroomValues.includes(Number(beds)) && /^\d+$/.test(beds)) filters.beds = beds;
+          else invalid = true;
+        }
+        const basement = params.get("basement");
+        if (basement !== null) {
+          if (["any", "yes", "no", "unknown"].includes(basement)) filters.basement = basement;
+          else invalid = true;
+        }
+        for (const [key, param] of [["priceMin", "priceMin"], ["priceMax", "priceMax"], ["distanceMin", "distanceMin"], ["distanceMax", "distanceMax"]]) {
+          const value = params.get(param);
+          if (value === null) continue;
+          const number = numericValue(value);
+          const inBounds = key.startsWith("distance")
+            ? number >= distanceBounds.minimum && number <= distanceBounds.maximum
+            : Math.abs(number) <= Number.MAX_SAFE_INTEGER;
+          if (Number.isFinite(number) && inBounds) filters[key] = number;
+          else invalid = true;
+        }
+        if (filters.priceMin > filters.priceMax) {
+          filters.priceMin = defaults.priceMin;
+          filters.priceMax = defaults.priceMax;
+          invalid = true;
+        }
+        if (filters.distanceMin > filters.distanceMax) {
+          filters.distanceMin = defaults.distanceMin;
+          filters.distanceMax = defaults.distanceMax;
+          invalid = true;
+        }
+        return { filters, invalid };
+      };
+      const writeUrl = (filters, mode) => {
+        const url = new URL(window.location.href);
+        for (const [key, value] of Object.entries(filters)) url.searchParams.set(key, String(value));
+        if (mode === "push" && url.href !== window.location.href) {
+          window.history.pushState({ explore: true }, "", url);
+        } else if (url.href !== window.location.href) {
+          window.history.replaceState({ explore: true }, "", url);
+        }
+      };
+      const matchingRecords = (filters, selectedCity) => {
+        const minimumPrice = Math.max(MIN_VALID_PRICE, filters.priceMin);
+        const maximumPrice = Math.min(MAX_VALID_PRICE, filters.priceMax);
+        if (minimumPrice > maximumPrice) return [];
+        return records.filter((record) =>
+          record.price >= minimumPrice &&
+          record.price <= maximumPrice &&
+          (!selectedCity || record.name === selectedCity) &&
+          (filters.year === "any" || record.year === Number(filters.year)) &&
+          (filters.beds === "any" || record.beds === Number(filters.beds)) &&
+          record.milesToCampus !== null &&
+          record.milesToCampus >= filters.distanceMin &&
+          record.milesToCampus <= filters.distanceMax &&
+          (filters.basement === "any" || record.basement === filters.basement)
+        );
+      };
+      const groupByCity = (qualifying) => {
+        const grouped = new Map();
+        qualifying.forEach((record) => {
+          if (!grouped.has(record.name)) grouped.set(record.name, []);
+          grouped.get(record.name).push(record.price);
+        });
+        return [...grouped].map(([name, prices]) => ({ name, count: prices.length, median: median(prices) }));
+      };
+      const renderTable = (cities) => {
+        const sorted = [...cities].sort((a, b) => {
+          const result = sortKey === "name"
+            ? a.name.localeCompare(b.name)
+            : a[sortKey] - b[sortKey];
+          return (sortDirection === "ascending" ? result : -result) || a.name.localeCompare(b.name);
+        });
+        for (const heading of document.querySelectorAll(".explore-results-table th")) {
+          heading.setAttribute("aria-sort", heading.dataset.sort === sortKey ? sortDirection : "none");
+        }
+        for (const button of document.querySelectorAll(".explore-mobile-sort-button")) {
+          const selected = button.dataset.sort === sortKey;
+          const direction = selected ? sortDirection : "ascending";
+          button.setAttribute("aria-pressed", String(selected));
+          button.setAttribute("aria-label", `Sort by ${sortLabels[button.dataset.sort]} ${direction}`);
+          button.dataset.direction = direction;
+        }
+        mobileSortStatus.textContent = `Sorted by ${sortLabels[sortKey]}, ${sortDirection}.`;
+        resultsBody.replaceChildren();
+        if (!sorted.length) {
+          const row = document.createElement("tr");
+          row.className = "empty-table-row";
+          addText(row, "td", "empty-row", "No city has qualifying sales for these filters.").colSpan = 3;
+          resultsBody.append(row);
+          return;
+        }
+        sorted.forEach((city) => {
+          const row = document.createElement("tr");
+          const nameCell = addText(row, "td", "", city.name);
+          nameCell.dataset.label = "City / state";
+          const medianCell = addText(row, "td", "", currency.format(city.median));
+          medianCell.dataset.label = "Median sale price";
+          const countCell = addText(row, "td", "", city.count.toLocaleString("en-US"));
+          countCell.dataset.label = "Qualifying sales";
+          resultsBody.append(row);
+        });
+      };
+      const renderComparison = (filters, filterError = "") => {
+        const cards = document.querySelector("#comparison-cards");
+        const comparisonChart = document.querySelector("#comparison-chart");
+        const outcome = document.querySelector("#comparison-outcome");
+        cards.replaceChildren();
+        comparisonChart.replaceChildren();
+        const names = [compareCityA.value, compareCityB.value];
+        const results = names.map((name) => {
+          const qualifying = filterError ? [] : matchingRecords(filters, name);
+          return { name, count: qualifying.length, median: qualifying.length ? median(qualifying.map((record) => record.price)) : null };
+        });
+        results.forEach((result, index) => {
+          const card = document.createElement("div");
+          card.className = "comparison-card";
+          addText(card, "span", "comparison-city", `City ${index === 0 ? "A" : "B"} · ${result.name || "No city selected"}`);
+          addText(card, "strong", "comparison-median", result.median === null ? "No qualifying sales" : currency.format(result.median));
+          addText(card, "span", "comparison-count", `${result.count.toLocaleString("en-US")} qualifying ${result.count === 1 ? "sale" : "sales"}`);
+          cards.append(card);
+        });
+        const available = results.filter((result) => result.median !== null);
+        if (available.length) {
+          const maximum = Math.max(...available.map((result) => result.median));
+          results.forEach((result, index) => {
+            const row = document.createElement("div");
+            row.className = `comparison-chart-row${results.length === 2 && results[0].median !== null && results[0].median === results[1].median ? " tie" : ""}`;
+            const label = addText(row, "span", "comparison-chart-label", `City ${index === 0 ? "A" : "B"} · ${result.name || "No city selected"}`);
+            const track = document.createElement("span");
+            track.className = "comparison-chart-track";
+            track.setAttribute("aria-hidden", "true");
+            if (result.median !== null) {
+              const bar = document.createElement("span");
+              bar.className = "comparison-chart-bar";
+              bar.style.width = `${result.median / maximum * 100}%`;
+              track.append(bar);
+            }
+            row.append(track);
+            addText(row, "strong", "comparison-chart-value", result.median === null ? "No result" : currency.format(result.median));
+            comparisonChart.append(row);
+          });
+        } else {
+          addText(comparisonChart, "p", "explore-empty", filterError || "Neither selected city has qualifying sales for these filters.");
+        }
+        comparisonChart.setAttribute("aria-label", `Filtered median sale price comparison: ${results.map((result) => `${result.name || "No city selected"} ${result.median === null ? "has no qualifying sales" : currency.format(result.median)}`).join("; ")}`);
+        if (filterError) outcome.textContent = "Correct the filter values to update this comparison.";
+        else if (results.some((result) => result.median === null)) {
+          outcome.textContent = "Comparison unavailable for a city with no qualifying sales.";
+        } else if (results[0].median === results[1].median) {
+          outcome.textContent = `The median sale prices are tied at ${currency.format(results[0].median)}.`;
+        } else {
+          const lower = results[0].median < results[1].median ? results[0] : results[1];
+          outcome.textContent = `${lower.name} has the lower filtered median sale price.`;
+        }
+      };
+      const updateMarkers = () => {
+        markers.forEach((marker, name) => {
+            const element = marker.getElement();
+            const selected = citySelect.value === name;
+            element?.classList.toggle("selected", selected);
+            element?.setAttribute("aria-label", `Select ${name}${selected ? " (selected)" : ""}`);
+            element?.setAttribute("aria-pressed", String(selected));
+        });
+      };
+      const showInvalid = (message) => {
+        countValue.textContent = "—";
         medianValue.textContent = "—";
         status.textContent = message;
-        status.classList.toggle("error", isError);
+        status.classList.add("error");
         chart.replaceChildren();
         addText(chart, "li", "explore-empty", message);
+        renderTable([]);
+        renderComparison(readControls(), message);
       };
-
-      const update = () => {
-        const minimumPriceText = priceMinInput.value.trim();
-        const maximumPriceText = priceMaxInput.value.trim();
-        const minimumDistanceText = distanceMinInput.value.trim();
-        const maximumDistanceText = distanceMaxInput.value.trim();
-        const minimumPrice = Number(minimumPriceText);
-        const maximumPrice = Number(maximumPriceText);
-        const minimumMiles = Number(minimumDistanceText);
-        const maximumMiles = Number(maximumDistanceText);
-        if (!minimumPriceText || !maximumPriceText || !Number.isFinite(minimumPrice) || !Number.isFinite(maximumPrice)) {
-          showEmpty("Enter numeric minimum and maximum sale prices.", true);
-          return;
+      const update = (urlInvalid = false) => {
+        const filters = readControls();
+        const error = validateFilters(filters);
+        updateMarkers();
+        if (error) {
+          showInvalid(error);
+          return false;
         }
-        if (minimumPrice > maximumPrice) {
-          showEmpty("The minimum sale price must be less than or equal to the maximum sale price.", true);
-          return;
-        }
-        if (!minimumDistanceText || !maximumDistanceText || !Number.isFinite(minimumMiles) || !Number.isFinite(maximumMiles)) {
-          showEmpty("Enter numeric minimum and maximum campus distances.", true);
-          return;
-        }
-        if (
-          minimumMiles < distanceBounds.minimum || minimumMiles > distanceBounds.maximum ||
-          maximumMiles < distanceBounds.minimum || maximumMiles > distanceBounds.maximum
-        ) {
-          showEmpty(`Campus distances must stay within ${miles.format(distanceBounds.minimum)}–${miles.format(distanceBounds.maximum)} miles, the CSV bounds.`, true);
-          return;
-        }
-        if (minimumMiles > maximumMiles) {
-          showEmpty("The minimum campus distance must be less than or equal to the maximum distance.", true);
-          return;
-        }
-
-        const inScopeMinimum = Math.max(MIN_VALID_PRICE, minimumPrice);
-        const inScopeMaximum = Math.min(MAX_VALID_PRICE, maximumPrice);
-        if (inScopeMinimum > inScopeMaximum) {
-          showEmpty(`No sales fall within both the entered range and the required ${currency.format(MIN_VALID_PRICE)}–${currency.format(MAX_VALID_PRICE)} price scope.`);
-          return;
-        }
-        const qualifying = records.filter((record) =>
-          record.price >= MIN_VALID_PRICE &&
-          record.price <= MAX_VALID_PRICE &&
-          record.price >= inScopeMinimum &&
-          record.price <= inScopeMaximum &&
-          (citySelect.value === "any" || record.name === citySelect.value) &&
-          (yearSelect.value === "any" || record.year === Number(yearSelect.value)) &&
-          (bedsSelect.value === "any" || record.beds === Number(bedsSelect.value)) &&
-          record.milesToCampus !== null &&
-          record.milesToCampus >= minimumMiles &&
-          record.milesToCampus <= maximumMiles &&
-          (basementSelect.value === "any" || record.basement === basementSelect.value)
-        );
-        if (qualifying.length === 0) {
-          showEmpty("No sales match all selected filters within the required price scope.");
-          return;
-        }
-
-        const byCity = new Map();
-        qualifying.forEach((record) => {
-          if (!byCity.has(record.name)) byCity.set(record.name, []);
-          byCity.get(record.name).push(record.price);
-        });
-        const cities = [...byCity].map(([name, prices]) => ({ name, count: prices.length, median: median(prices) }));
-        cities.sort((a, b) => a.median - b.median || a.name.localeCompare(b.name));
-        const overallMedian = median(qualifying.map((record) => record.price));
-        const lowestMedian = cities[0].median;
+        const qualifying = matchingRecords(filters, filters.city === "any" ? null : filters.city);
+        const cities = groupByCity(qualifying);
         countValue.textContent = qualifying.length.toLocaleString("en-US");
-        medianValue.textContent = currency.format(overallMedian);
-        status.textContent = `${qualifying.length.toLocaleString("en-US")} qualifying sales match all selected filters.`;
+        medianValue.textContent = qualifying.length ? currency.format(median(qualifying.map((record) => record.price))) : "—";
+        status.textContent = urlInvalid
+          ? `${qualifying.length.toLocaleString("en-US")} qualifying sales match the filters. Invalid URL values were reset to defaults.`
+          : qualifying.length
+            ? `${qualifying.length.toLocaleString("en-US")} qualifying sales match all selected filters.`
+            : "No sales match all selected filters within the required price scope.";
         status.classList.remove("error");
         chart.replaceChildren();
-        const maximumCityMedian = Math.max(...cities.map((city) => city.median));
-        cities.forEach((city) => {
-          const item = document.createElement("li");
-          item.className = `explore-chart-row${city.median === lowestMedian ? " lowest-city" : ""}`;
-          item.setAttribute("aria-label", `${city.name}: median sale price ${currency.format(city.median)}, ${city.count.toLocaleString("en-US")} qualifying sales${city.median === lowestMedian ? ", lowest median" : ""}`);
-          const label = addText(item, "span", "explore-city-label", city.name);
-          addText(label, "span", "explore-city-count", `${city.count.toLocaleString("en-US")} qualifying ${city.count === 1 ? "sale" : "sales"}`);
-          const track = document.createElement("span");
-          track.className = "explore-bar-track";
-          track.setAttribute("aria-hidden", "true");
-          const bar = document.createElement("span");
-          bar.className = "explore-bar";
-          bar.style.width = `${city.median / maximumCityMedian * 100}%`;
-          track.append(bar);
-          item.append(track);
-          addText(item, "strong", "explore-price", currency.format(city.median));
-          chart.append(item);
-        });
+        if (cities.length) {
+          const maximumCityMedian = Math.max(...cities.map((city) => city.median));
+          const lowestMedian = Math.min(...cities.map((city) => city.median));
+          cities.sort((a, b) => a.median - b.median || a.name.localeCompare(b.name));
+          cities.forEach((city) => {
+            const item = document.createElement("li");
+            const isLowest = city.median === lowestMedian;
+            item.className = `explore-chart-row${isLowest ? " lowest-city" : ""}`;
+            item.setAttribute("aria-label", `${city.name}: median sale price ${currency.format(city.median)}, ${city.count.toLocaleString("en-US")} qualifying sales${isLowest ? ", lowest median" : ""}`);
+            const label = addText(item, "span", "explore-city-label", city.name);
+            addText(label, "span", "explore-city-count", `${city.count.toLocaleString("en-US")} qualifying ${city.count === 1 ? "sale" : "sales"}`);
+            const track = document.createElement("span");
+            track.className = "explore-bar-track";
+            track.setAttribute("aria-hidden", "true");
+            const bar = document.createElement("span");
+            bar.className = "explore-bar";
+            bar.style.width = `${city.median / maximumCityMedian * 100}%`;
+            track.append(bar);
+            item.append(track);
+            addText(item, "strong", "explore-price", currency.format(city.median));
+            chart.append(item);
+          });
+        } else {
+          addText(chart, "li", "explore-empty", "No cities have qualifying sales for these filters.");
+        }
+        renderTable(cities);
+        renderComparison(filters);
+        return true;
       };
-
-      const syncSliderFromNumber = (input, slider, bounds) => {
+      const commit = () => {
+        const filters = readControls();
+        if (update()) writeUrl(filters, "push");
+      };
+      const syncSliderFromNumber = (input, slider) => {
         const value = Number(input.value);
-        if (input.value.trim() && Number.isFinite(value) && value >= bounds.minimum && value <= bounds.maximum) {
+        if (input.value.trim() && Number.isFinite(value) && value >= distanceBounds.minimum && value <= distanceBounds.maximum) {
           slider.value = String(value);
         }
       };
+      const mapStatus = document.querySelector("#explore-map-status");
+      if (window.L && cityLocations.length) {
+        const map = window.L.map("explore-map", { scrollWheelZoom: false });
+        window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+        cityLocations.forEach((location) => {
+          const popup = document.createElement("div");
+          addText(popup, "strong", "", location.name);
+          addText(popup, "div", "", `${location.sales.toLocaleString("en-US")} sales in the full CSV`);
+          addText(popup, "div", "", `Median coordinates: ${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`);
+          const marker = window.L.marker([location.latitude, location.longitude], {
+            keyboard: true,
+            title: location.name,
+            alt: `Select ${location.name}`,
+            icon: window.L.divIcon({
+              className: "explore-city-marker",
+              iconSize: [20, 20],
+              iconAnchor: [10, 10],
+              html: "<span aria-hidden=\"true\"></span>"
+            })
+          }).addTo(map);
+          marker.bindPopup(popup);
+          marker.bindTooltip(location.name);
+          marker.on("click", () => {
+            citySelect.value = location.name;
+            commit();
+          });
+          markers.set(location.name, marker);
+        });
+        map.fitBounds(window.L.latLngBounds(cityLocations.map((location) => [location.latitude, location.longitude])), { padding: [18, 18] });
+        window.setTimeout(() => map.invalidateSize(), 100);
+        mapStatus.textContent = `${cityLocations.length} city markers. Select a marker to filter; map tiles are from OpenStreetMap.`;
+      } else {
+        mapStatus.textContent = "The map library or city coordinates could not be loaded. Use the accessible city selector above.";
+        mapStatus.classList.add("error");
+      }
+
+      document.querySelectorAll(".explore-sort-button, .explore-mobile-sort-button").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (sortKey === button.dataset.sort) sortDirection = sortDirection === "ascending" ? "descending" : "ascending";
+          else {
+            sortKey = button.dataset.sort;
+            sortDirection = "ascending";
+          }
+          update();
+        });
+      });
+      for (const select of [citySelect, yearSelect, bedsSelect, basementSelect]) select.addEventListener("change", commit);
+      for (const input of [priceMinInput, priceMaxInput]) {
+        input.addEventListener("input", () => update());
+        input.addEventListener("change", commit);
+      }
       distanceMinSlider.addEventListener("input", () => {
         distanceMinInput.value = distanceMinSlider.value;
         update();
@@ -1331,32 +1804,65 @@
         distanceMaxInput.value = distanceMaxSlider.value;
         update();
       });
-      distanceMinInput.addEventListener("input", () => {
-        syncSliderFromNumber(distanceMinInput, distanceMinSlider, distanceBounds);
-        update();
-      });
-      distanceMaxInput.addEventListener("input", () => {
-        syncSliderFromNumber(distanceMaxInput, distanceMaxSlider, distanceBounds);
-        update();
-      });
-      for (const select of [citySelect, yearSelect, bedsSelect, basementSelect]) {
-        select.addEventListener("change", update);
+      for (const input of [distanceMinInput, distanceMaxInput]) {
+        input.addEventListener("input", () => {
+          syncSliderFromNumber(input, input === distanceMinInput ? distanceMinSlider : distanceMaxSlider);
+          update();
+        });
+        input.addEventListener("change", commit);
       }
-      for (const input of [priceMinInput, priceMaxInput]) input.addEventListener("input", update);
+      for (const slider of [distanceMinSlider, distanceMaxSlider]) slider.addEventListener("change", commit);
+      compareCityA.addEventListener("change", () => renderComparison(readControls(), validateFilters(readControls())));
+      compareCityB.addEventListener("change", () => renderComparison(readControls(), validateFilters(readControls())));
       document.querySelector("#explore-reset").addEventListener("click", () => {
-        citySelect.value = "any";
-        yearSelect.value = "any";
-        bedsSelect.value = "any";
-        basementSelect.value = "any";
-        priceMinInput.value = String(MIN_VALID_PRICE);
-        priceMaxInput.value = String(MAX_VALID_PRICE);
-        distanceMinSlider.value = String(distanceBounds.minimum);
-        distanceMaxSlider.value = String(distanceBounds.maximum);
-        distanceMinInput.value = String(distanceBounds.minimum);
-        distanceMaxInput.value = String(distanceBounds.maximum);
-        update();
+        setControls(defaults);
+        if (update()) writeUrl(defaults, "push");
+        document.querySelector("#explore-copy-status").textContent = "";
       });
-      update();
+      window.addEventListener("popstate", () => {
+        const restored = readUrl();
+        setControls(restored.filters);
+        if (restored.invalid) writeUrl(restored.filters, "replace");
+        update(restored.invalid);
+      });
+      document.querySelector("#explore-copy").addEventListener("click", async () => {
+        const copyStatus = document.querySelector("#explore-copy-status");
+        copyStatus.classList.remove("error");
+        const filters = readControls();
+        const error = validateFilters(filters);
+        if (error) {
+          copyStatus.textContent = `Fix the filter values before copying a view link: ${error}`;
+          copyStatus.classList.add("error");
+          return;
+        }
+        writeUrl(filters, "push");
+        const link = window.location.href;
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(link);
+          } else {
+            const temporary = document.createElement("textarea");
+            temporary.value = link;
+            temporary.setAttribute("readonly", "");
+            temporary.style.position = "fixed";
+            temporary.style.opacity = "0";
+            document.body.append(temporary);
+            temporary.select();
+            const copied = document.execCommand("copy");
+            temporary.remove();
+            if (!copied) throw new Error("Clipboard access is unavailable.");
+          }
+          copyStatus.textContent = "View link copied.";
+        } catch (error) {
+          copyStatus.textContent = `Could not copy the view link. Copy this URL manually: ${link}`;
+          copyStatus.classList.add("error");
+        }
+      });
+
+      const restored = readUrl();
+      setControls(restored.filters);
+      writeUrl(restored.filters, "replace");
+      update(restored.invalid);
     }
 
     function showQ7Chart(records, selectedBeds) {
@@ -1521,9 +2027,9 @@
         const {
           valid, all, rankComparison, campusMedians, campusDays, campusTaxes,
           q7Records, q8Records, q9Records, q10Records,
-          exploreRecords, distanceBounds, cityNames, campusNames, saleYears, bedroomValues
+          exploreRecords, distanceBounds, cityLocations, cityNames, campusNames, saleYears, bedroomValues
         } = summarize(await response.text());
-        setupExplore(exploreRecords, cityNames, saleYears, bedroomValues, distanceBounds);
+        setupExplore(exploreRecords, cityNames, saleYears, bedroomValues, distanceBounds, cityLocations);
         const bedroomSelect = document.querySelector("#bedroom-select");
         bedroomSelect.replaceChildren();
         for (const beds of bedroomValues) {
@@ -1615,6 +2121,9 @@
         showDaysChart(campusDays);
         showTaxChart(campusTaxes);
       } catch (error) {
+        const mapStatus = document.querySelector("#explore-map-status");
+        mapStatus.textContent = `Unable to load map locations: ${error.message}`;
+        mapStatus.classList.add("error");
         for (const id of ["median-chart", "mean-chart", "rank-chart", "campus-chart", "days-chart", "tax-chart"]) {
           const chart = document.querySelector(`#${id}`);
           chart.replaceChildren();
