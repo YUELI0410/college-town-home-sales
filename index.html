@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A data-driven report on home sales in college towns, answering six questions.">
-  <title>College-town home sales: six questions</title>
+  <meta name="description" content="A data-driven report on home sales in college towns, answering eight questions.">
+  <title>College-town home sales: eight questions</title>
   <link rel="icon" href="data:,">
   <style>
     :root {
@@ -123,6 +123,25 @@
     .q6-value { text-align: right; }
     .q6-metric { display: flex; flex-direction: column; }
     .q6-metric-label { color: #657187; font-size: 0.8rem; }
+    .filter-controls { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0 0 1.25rem; }
+    .filter-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 10rem; }
+    .filter-field label { color: #34445d; font-size: 0.9rem; font-weight: 650; }
+    .filter-field select, .filter-field input {
+      min-height: 2.6rem;
+      padding: 0.45rem 0.65rem;
+      border: 1px solid #aeb8c6;
+      border-radius: 0.4rem;
+      color: #17243a;
+      background: #fff;
+      font: inherit;
+    }
+    .table-wrap { overflow-x: auto; }
+    .comparison-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .comparison-table th, .comparison-table td { padding: 0.65rem 0.75rem; border-bottom: 1px solid #edf0f4; }
+    .comparison-table th { color: #536177; font-size: 0.82rem; }
+    .comparison-table td:nth-child(n + 2), .comparison-table th:nth-child(n + 2) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .comparison-table tr.winner { background: #eef5fb; }
+    .comparison-table .empty-row { color: #536177; text-align: left !important; white-space: normal !important; }
     .loading, .error { padding: 0.8rem 1rem; border-radius: 0.5rem; background: #eef3f8; color: #34445d; }
     .error { background: #fff0ef; color: #842d25; }
     footer { padding: 1.5rem 0.25rem 0; color: #536177; font-size: 0.86rem; }
@@ -169,8 +188,8 @@
 <body>
   <main>
     <header>
-      <h1>College-town home sales: six questions</h1>
-      <p class="intro">A comparison of home sales across the College-town home sales dataset. All six answers and charts are calculated in this page from the full CSV, independently of any site filters.</p>
+      <h1>College-town home sales: eight questions</h1>
+      <p class="intro">A comparison of home sales across the College-town home sales dataset. Q1 through Q6 are calculated from the full CSV and stay fixed; Q7 and Q8 update independently when their controls change.</p>
     </header>
 
     <section aria-labelledby="q1-title">
@@ -252,6 +271,50 @@
         <li class="loading" role="status">Loading the sales data…</li>
       </ol>
     </section>
+
+    <section aria-labelledby="q7-title">
+      <h2 id="q7-title">Q7. For a selected exact bedroom count, which city has the lowest median sale price?</h2>
+      <p class="answer" id="q7-answer" aria-live="polite">Calculating city medians…</p>
+      <p class="method" id="q7-method">Only valid-price sales ($10,000–$5,000,000 inclusive) with exactly the selected numeric bedroom count are included. Cities are city and state together; counts are qualifying sales.</p>
+      <div class="filter-controls">
+        <div class="filter-field">
+          <label for="bedroom-select">Exact bedroom count</label>
+          <select id="bedroom-select" aria-describedby="q7-method" disabled>
+            <option>Loading bedroom values…</option>
+          </select>
+        </div>
+      </div>
+      <p class="chart-heading">Median valid sale price by city and state</p>
+      <div class="table-wrap">
+        <table class="comparison-table" aria-describedby="q7-method">
+          <thead><tr><th scope="col">City and state</th><th scope="col">Median sale price</th><th scope="col">Qualifying sales</th></tr></thead>
+          <tbody id="q7-table"><tr><td class="empty-row" colspan="3">Loading the sales data…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="q8-title">
+      <h2 id="q8-title">Q8. For a selected sale-price range, which city has the shortest median days on market?</h2>
+      <p class="answer" id="q8-answer" aria-live="polite">Calculating city days on market…</p>
+      <p class="method" id="q8-method">Both price endpoints are inclusive and must be between $10,000 and $5,000,000. Days on market is contract date minus list date in calendar days; only sales with both dates are included. Cities are city and state together; counts are qualifying sales.</p>
+      <div class="filter-controls">
+        <div class="filter-field">
+          <label for="price-min">Minimum sale price (inclusive)</label>
+          <input id="price-min" type="number" min="10000" max="5000000" step="1" value="10000" aria-describedby="q8-method">
+        </div>
+        <div class="filter-field">
+          <label for="price-max">Maximum sale price (inclusive)</label>
+          <input id="price-max" type="number" min="10000" max="5000000" step="1" value="5000000" aria-describedby="q8-method">
+        </div>
+      </div>
+      <p class="chart-heading">Median days on market by city and state</p>
+      <div class="table-wrap">
+        <table class="comparison-table" aria-describedby="q8-method">
+          <thead><tr><th scope="col">City and state</th><th scope="col">Median days on market</th><th scope="col">Qualifying sales</th></tr></thead>
+          <tbody id="q8-table"><tr><td class="empty-row" colspan="3">Loading the sales data…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
   </main>
   <footer>
     <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
@@ -326,6 +389,9 @@
       let headers;
       const cities = new Map();
       const campuses = new Map();
+      const q7Records = [];
+      const q8Records = [];
+      const bedroomValues = new Set();
       parseCsv(text, (row) => {
         if (!headers) {
           headers = row.map((header) => header.replace(/^\uFEFF/, ""));
@@ -342,7 +408,12 @@
         const city = cities.get(name);
         city.prices.push(price);
         const validPrice = price >= MIN_VALID_PRICE && price <= MAX_VALID_PRICE;
-        if (validPrice) city.validPrices.push(price);
+        const beds = Number(record.beds);
+        if (record.beds.trim() && Number.isFinite(beds)) bedroomValues.add(beds);
+        if (validPrice) {
+          city.validPrices.push(price);
+          if (record.beds.trim() && Number.isFinite(beds)) q7Records.push({ name, beds, price });
+        }
         const campus = record.university;
         if (!campus) throw new Error("A row is missing its campus area.");
         if (!campuses.has(campus)) {
@@ -359,7 +430,9 @@
           if (!Number.isFinite(listTime) || !Number.isFinite(contractTime)) {
             throw new Error("A nonblank listing or contract date is not a valid calendar date.");
           }
-          campusSummary.daysOnMarket.push((contractTime - listTime) / 86_400_000);
+          const daysOnMarket = (contractTime - listTime) / 86_400_000;
+          campusSummary.daysOnMarket.push(daysOnMarket);
+          q8Records.push({ name, price, daysOnMarket });
         }
         const tax = Number(record.tax_annual_amount);
         if (validPrice && Number.isFinite(tax) && tax > 0 && tax < price * 0.1) {
@@ -451,7 +524,17 @@
         sales: campus.taxSales,
         rate: campus.taxSalePrice ? campus.taxUnits / campus.taxSalePrice * 10 : null
       }));
-      return { valid, all, rankComparison, campusMedians, campusDays, campusTaxes };
+      return {
+        valid,
+        all,
+        rankComparison,
+        campusMedians,
+        campusDays,
+        campusTaxes,
+        q7Records,
+        q8Records,
+        bedroomValues: [...bedroomValues].sort((a, b) => a - b)
+      };
     }
 
     function addText(parent, tag, className, text) {
@@ -720,11 +803,131 @@
       }
     }
 
+    function setTableMessage(table, message) {
+      table.replaceChildren();
+      const row = document.createElement("tr");
+      const cell = addText(row, "td", "empty-row", message);
+      cell.colSpan = 3;
+      table.append(row);
+    }
+
+    function showQ7Chart(records, selectedBeds) {
+      const table = document.querySelector("#q7-table");
+      const byCity = new Map();
+      for (const record of records) {
+        if (record.beds !== selectedBeds) continue;
+        if (!byCity.has(record.name)) byCity.set(record.name, []);
+        byCity.get(record.name).push(record.price);
+      }
+      const cities = [...byCity].map(([name, prices]) => ({ name, count: prices.length, median: median(prices) }));
+      cities.sort((a, b) => a.median - b.median || a.name.localeCompare(b.name));
+      if (cities.length === 0) {
+        document.querySelector("#q7-answer").textContent =
+          `No valid-price sales were found for exactly ${selectedBeds} bedrooms.`;
+        setTableMessage(table, "No cities have qualifying sales for this bedroom count.");
+        return;
+      }
+      const lowest = cities[0].median;
+      const winners = cities.filter((city) => city.median === lowest);
+      const sales = winners.reduce((total, city) => total + city.count, 0);
+      document.querySelector("#q7-answer").textContent =
+        `For exactly ${selectedBeds} bedrooms, ${winners.map((city) => city.name).join(", ")} ${winners.length === 1 ? "has" : "have"} the lowest median valid sale price at ${currency.format(lowest)}${winners.length > 1 ? " (tie)" : ""}. ${sales.toLocaleString("en-US")} qualifying sales across the lowest-median ${winners.length === 1 ? "city" : "cities"}.`;
+      table.replaceChildren();
+      for (const city of cities) {
+        const row = document.createElement("tr");
+        if (city.median === lowest) row.className = "winner";
+        addText(row, "th", "city-name", city.name).scope = "row";
+        addText(row, "td", "", currency.format(city.median));
+        addText(row, "td", "", city.count.toLocaleString("en-US"));
+        table.append(row);
+      }
+    }
+
+    function showQ8Chart(records, minimum, maximum) {
+      const answer = document.querySelector("#q8-answer");
+      const table = document.querySelector("#q8-table");
+      const invalid = (message) => {
+        answer.textContent = message;
+        answer.classList.add("error");
+        setTableMessage(table, message);
+      };
+      const minText = document.querySelector("#price-min").value.trim();
+      const maxText = document.querySelector("#price-max").value.trim();
+      if (!minText || !maxText || !Number.isFinite(minimum) || !Number.isFinite(maximum)) {
+        invalid("Enter both a minimum and maximum sale price.");
+        return;
+      }
+      if (minimum < MIN_VALID_PRICE || minimum > MAX_VALID_PRICE || maximum < MIN_VALID_PRICE || maximum > MAX_VALID_PRICE) {
+        invalid(`Both prices must be between ${currency.format(MIN_VALID_PRICE)} and ${currency.format(MAX_VALID_PRICE)}.`);
+        return;
+      }
+      if (minimum > maximum) {
+        invalid("The minimum sale price must be less than or equal to the maximum sale price.");
+        return;
+      }
+      answer.classList.remove("error");
+      const byCity = new Map();
+      for (const record of records) {
+        if (record.price < minimum || record.price > maximum) continue;
+        if (!byCity.has(record.name)) byCity.set(record.name, []);
+        byCity.get(record.name).push(record.daysOnMarket);
+      }
+      const cities = [...byCity].map(([name, days]) => ({ name, count: days.length, median: median(days) }));
+      cities.sort((a, b) => a.median - b.median || a.name.localeCompare(b.name));
+      if (cities.length === 0) {
+        answer.textContent = `No sales with both listing and contract dates fall within ${currency.format(minimum)}–${currency.format(maximum)}.`;
+        setTableMessage(table, "No cities have qualifying sales in this price range.");
+        return;
+      }
+      const shortest = cities[0].median;
+      const winners = cities.filter((city) => city.median === shortest);
+      const winnerSales = winners.reduce((total, city) => total + city.count, 0);
+      const dayCount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+      answer.textContent =
+        `For ${currency.format(minimum)}–${currency.format(maximum)} inclusive, ${winners.map((city) => city.name).join(", ")} ${winners.length === 1 ? "has" : "have"} the shortest median days on market at ${dayCount.format(shortest)} ${shortest === 1 ? "day" : "days"}${winners.length > 1 ? " (tie)" : ""}. ${winnerSales.toLocaleString("en-US")} qualifying sales across the shortest-median ${winners.length === 1 ? "city" : "cities"}.`;
+      table.replaceChildren();
+      for (const city of cities) {
+        const row = document.createElement("tr");
+        if (city.median === shortest) row.className = "winner";
+        addText(row, "th", "city-name", city.name).scope = "row";
+        addText(row, "td", "", `${dayCount.format(city.median)} ${city.median === 1 ? "day" : "days"}`);
+        addText(row, "td", "", city.count.toLocaleString("en-US"));
+        table.append(row);
+      }
+    }
+
     async function renderReport() {
       try {
         const response = await fetch(DATA_URL);
         if (!response.ok) throw new Error(`The CSV request failed with status ${response.status}.`);
-        const { valid, all, rankComparison, campusMedians, campusDays, campusTaxes } = summarize(await response.text());
+        const {
+          valid, all, rankComparison, campusMedians, campusDays, campusTaxes,
+          q7Records, q8Records, bedroomValues
+        } = summarize(await response.text());
+        const bedroomSelect = document.querySelector("#bedroom-select");
+        bedroomSelect.replaceChildren();
+        for (const beds of bedroomValues) {
+          const option = document.createElement("option");
+          option.value = String(beds);
+          option.textContent = String(beds);
+          bedroomSelect.append(option);
+        }
+        bedroomSelect.disabled = bedroomValues.length === 0;
+        if (bedroomValues.length > 0) {
+          bedroomSelect.addEventListener("change", () => showQ7Chart(q7Records, Number(bedroomSelect.value)));
+          showQ7Chart(q7Records, bedroomValues[0]);
+        } else {
+          document.querySelector("#q7-answer").textContent = "The CSV has no numeric bedroom values.";
+          setTableMessage(document.querySelector("#q7-table"), "No numeric bedroom values are available.");
+        }
+        const updateQ8 = () => showQ8Chart(
+          q8Records,
+          Number(document.querySelector("#price-min").value),
+          Number(document.querySelector("#price-max").value)
+        );
+        document.querySelector("#price-min").addEventListener("input", updateQ8);
+        document.querySelector("#price-max").addEventListener("input", updateQ8);
+        updateQ8();
         valid.sort((a, b) => b.validMedian - a.validMedian || a.name.localeCompare(b.name));
         all.sort((a, b) => b.gap - a.gap || a.name.localeCompare(b.name));
         showMedianChart(valid);
@@ -751,6 +954,10 @@
         document.querySelector("#q4-answer").textContent = "The campus-area median analysis could not be calculated.";
         document.querySelector("#q5-answer").textContent = "The campus-area days-on-market analysis could not be calculated.";
         document.querySelector("#q6-answer").textContent = "The campus-area property-tax analysis could not be calculated.";
+        document.querySelector("#q7-answer").textContent = "The city bedroom-count analysis could not be calculated.";
+        document.querySelector("#q8-answer").textContent = "The city days-on-market analysis could not be calculated.";
+        setTableMessage(document.querySelector("#q7-table"), `Unable to calculate the analysis: ${error.message}`);
+        setTableMessage(document.querySelector("#q8-table"), `Unable to calculate the analysis: ${error.message}`);
       }
     }
 
