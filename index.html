@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A data-driven report on home sales in college towns, answering eight questions.">
-  <title>College-town home sales: eight questions</title>
+  <meta name="description" content="A data-driven report on home sales in college towns, answering ten questions.">
+  <title>College-town home sales: ten questions</title>
   <link rel="icon" href="data:,">
   <style>
     :root {
@@ -142,6 +142,7 @@
     .comparison-table td:nth-child(n + 2), .comparison-table th:nth-child(n + 2) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .comparison-table tr.winner { background: #eef5fb; }
     .comparison-table .empty-row { color: #536177; text-align: left !important; white-space: normal !important; }
+    .comparison-table tr.month-winner { background: #eef5fb; }
     .loading, .error { padding: 0.8rem 1rem; border-radius: 0.5rem; background: #eef3f8; color: #34445d; }
     .error { background: #fff0ef; color: #842d25; }
     footer { padding: 1.5rem 0.25rem 0; color: #536177; font-size: 0.86rem; }
@@ -188,8 +189,8 @@
 <body>
   <main>
     <header>
-      <h1>College-town home sales: eight questions</h1>
-      <p class="intro">A comparison of home sales across the College-town home sales dataset. Q1 through Q6 are calculated from the full CSV and stay fixed; Q7 and Q8 update independently when their controls change.</p>
+      <h1>College-town home sales: ten questions</h1>
+      <p class="intro">A comparison of home sales across the College-town home sales dataset. Q1 through Q6 are calculated from the full CSV and stay fixed; Q7 through Q10 update independently when their controls change.</p>
     </header>
 
     <section aria-labelledby="q1-title">
@@ -315,6 +316,64 @@
         </table>
       </div>
     </section>
+
+    <section aria-labelledby="q9-title">
+      <h2 id="q9-title">Q9. For a selected city and year, which month has the most home sales?</h2>
+      <p class="answer" id="q9-answer" aria-live="polite">Calculating monthly sales…</p>
+      <p class="method" id="q9-method">All rows with a nonblank, valid sale date are included, regardless of sale price. City means city and state together. The table shows every calendar month, including months with no sales.</p>
+      <div class="filter-controls">
+        <div class="filter-field">
+          <label for="q9-city">City and state</label>
+          <select id="q9-city" aria-describedby="q9-method" disabled>
+            <option>Loading cities…</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="q9-year">Sale year</label>
+          <select id="q9-year" aria-describedby="q9-method" disabled>
+            <option>Loading years…</option>
+          </select>
+        </div>
+      </div>
+      <p class="chart-heading">Sales by calendar month</p>
+      <div class="table-wrap">
+        <table class="comparison-table" aria-describedby="q9-method">
+          <thead><tr><th scope="col">Month</th><th scope="col">Sales</th></tr></thead>
+          <tbody id="q9-table"><tr><td class="empty-row" colspan="2">Loading the sales data…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="q10-title">
+      <h2 id="q10-title">Q10. For a selected campus area, maximum budget, and minimum bedroom count, what is the median distance to campus?</h2>
+      <p class="answer" id="q10-answer" aria-live="polite">Calculating median distance…</p>
+      <p class="method" id="q10-method">Campus area means the university column. Only valid-price sales ($10,000–$5,000,000 inclusive) at or below the maximum budget and with at least the selected number of bedrooms are included. Distance uses the reported miles_to_campus value.</p>
+      <div class="filter-controls">
+        <div class="filter-field">
+          <label for="q10-campus">Campus area</label>
+          <select id="q10-campus" aria-describedby="q10-method" disabled>
+            <option>Loading campus areas…</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="q10-budget">Maximum budget (inclusive)</label>
+          <input id="q10-budget" type="number" min="10000" max="5000000" step="any" value="5000000" aria-describedby="q10-method">
+        </div>
+        <div class="filter-field">
+          <label for="q10-beds">Minimum bedrooms</label>
+          <select id="q10-beds" aria-describedby="q10-method" disabled>
+            <option>Loading bedroom values…</option>
+          </select>
+        </div>
+      </div>
+      <p class="chart-heading">Median reported distance for the selected criteria</p>
+      <div class="table-wrap">
+        <table class="comparison-table" aria-describedby="q10-method">
+          <thead><tr><th scope="col">Campus area</th><th scope="col">Median miles to campus</th><th scope="col">Qualifying sales</th></tr></thead>
+          <tbody id="q10-table"><tr><td class="empty-row" colspan="3">Loading the sales data…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
   </main>
   <footer>
     <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
@@ -385,12 +444,27 @@
       return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
     }
 
+    function parseCalendarDate(value) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      if (!match) return null;
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const date = new Date(Date.UTC(year, month - 1, day));
+      if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+        return null;
+      }
+      return { year, month };
+    }
+
     function summarize(text) {
       let headers;
       const cities = new Map();
       const campuses = new Map();
       const q7Records = [];
       const q8Records = [];
+      const q9Records = [];
+      const q10Records = [];
       const bedroomValues = new Set();
       parseCsv(text, (row) => {
         if (!headers) {
@@ -416,6 +490,16 @@
         }
         const campus = record.university;
         if (!campus) throw new Error("A row is missing its campus area.");
+        if (record.sale_date.trim()) {
+          const date = parseCalendarDate(record.sale_date);
+          if (date) q9Records.push({ name, year: date.year, month: date.month });
+        }
+        if (validPrice && record.beds.trim() && Number.isFinite(beds)) {
+          const milesToCampus = Number(record.miles_to_campus);
+          if (Number.isFinite(milesToCampus)) {
+            q10Records.push({ campus, price, beds, milesToCampus });
+          }
+        }
         if (!campuses.has(campus)) {
           campuses.set(campus, { name: campus, 2024: [], 2025: [], daysOnMarket: [], taxUnits: 0, taxSalePrice: 0, taxSales: 0 });
         }
@@ -533,6 +617,11 @@
         campusTaxes,
         q7Records,
         q8Records,
+        q9Records,
+        q10Records,
+        cityNames: [...cities.keys()].sort((a, b) => a.localeCompare(b)),
+        campusNames: [...campuses.keys()].sort((a, b) => a.localeCompare(b)),
+        saleYears: [...new Set(q9Records.map((record) => record.year))].sort((a, b) => a - b),
         bedroomValues: [...bedroomValues].sort((a, b) => a - b)
       };
     }
@@ -896,13 +985,84 @@
       }
     }
 
+    function showQ9Chart(records, city, year) {
+      const answer = document.querySelector("#q9-answer");
+      const table = document.querySelector("#q9-table");
+      const counts = Array(12).fill(0);
+      for (const record of records) {
+        if (record.name === city && record.year === year) counts[record.month - 1] += 1;
+      }
+      const hasSales = counts.some((count) => count > 0);
+      if (!hasSales) {
+        answer.textContent = `No sales with a valid sale date were found for ${city} in ${year}.`;
+      } else {
+        const highest = Math.max(...counts);
+        const leaders = counts
+          .map((count, index) => ({ count, month: index }))
+          .filter((entry) => entry.count === highest)
+          .map((entry) => new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" })
+            .format(new Date(Date.UTC(2020, entry.month, 1))));
+        answer.textContent =
+          `${leaders.join(", ")} ${leaders.length === 1 ? "had" : "were tied for"} the most sales in ${city} in ${year}, with ${highest.toLocaleString("en-US")} ${highest === 1 ? "sale" : "sales"}${leaders.length > 1 ? " each." : "."}`;
+      }
+      const monthName = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
+      table.replaceChildren();
+      counts.forEach((count, index) => {
+        const row = document.createElement("tr");
+        if (hasSales && count === Math.max(...counts)) row.className = "month-winner";
+        addText(row, "th", "city-name", monthName.format(new Date(Date.UTC(2020, index, 1)))).scope = "row";
+        addText(row, "td", "", count.toLocaleString("en-US"));
+        table.append(row);
+      });
+    }
+
+    function showQ10Chart(records, campus, budgetText, minimumBeds) {
+      const answer = document.querySelector("#q10-answer");
+      const table = document.querySelector("#q10-table");
+      const invalid = (message) => {
+        answer.textContent = message;
+        answer.classList.add("error");
+        setTableMessage(table, message);
+      };
+      if (!budgetText.trim()) {
+        invalid("Enter a maximum budget between $10,000 and $5,000,000 inclusive.");
+        return;
+      }
+      const budget = Number(budgetText);
+      if (!Number.isFinite(budget) || budget < MIN_VALID_PRICE || budget > MAX_VALID_PRICE) {
+        invalid("The maximum budget must be between $10,000 and $5,000,000 inclusive.");
+        return;
+      }
+      answer.classList.remove("error");
+      const qualifying = records.filter((record) =>
+        record.campus === campus && record.price <= budget && record.beds >= minimumBeds
+      );
+      if (qualifying.length === 0) {
+        answer.textContent =
+          `No valid-price sales qualify for ${campus} with a maximum budget of ${currency.format(budget)} and at least ${minimumBeds} ${minimumBeds === 1 ? "bedroom" : "bedrooms"}.`;
+        setTableMessage(table, "No sales qualify for the selected campus area, budget, and bedroom count.");
+        return;
+      }
+      const distance = median(qualifying.map((record) => record.milesToCampus));
+      const miles = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+      answer.textContent =
+        `For ${campus}, a maximum budget of ${currency.format(budget)}, and at least ${minimumBeds} ${minimumBeds === 1 ? "bedroom" : "bedrooms"}, the median reported distance to campus is ${miles.format(distance)} miles, based on ${qualifying.length.toLocaleString("en-US")} qualifying sales.`;
+      table.replaceChildren();
+      const row = document.createElement("tr");
+      addText(row, "th", "city-name", campus).scope = "row";
+      addText(row, "td", "", `${miles.format(distance)} miles`);
+      addText(row, "td", "", qualifying.length.toLocaleString("en-US"));
+      table.append(row);
+    }
+
     async function renderReport() {
       try {
         const response = await fetch(DATA_URL);
         if (!response.ok) throw new Error(`The CSV request failed with status ${response.status}.`);
         const {
           valid, all, rankComparison, campusMedians, campusDays, campusTaxes,
-          q7Records, q8Records, bedroomValues
+          q7Records, q8Records, q9Records, q10Records,
+          cityNames, campusNames, saleYears, bedroomValues
         } = summarize(await response.text());
         const bedroomSelect = document.querySelector("#bedroom-select");
         bedroomSelect.replaceChildren();
@@ -928,6 +1088,58 @@
         document.querySelector("#price-min").addEventListener("input", updateQ8);
         document.querySelector("#price-max").addEventListener("input", updateQ8);
         updateQ8();
+        const q9City = document.querySelector("#q9-city");
+        const q9Year = document.querySelector("#q9-year");
+        q9City.replaceChildren();
+        cityNames.forEach((name) => {
+          const option = document.createElement("option");
+          option.value = name;
+          option.textContent = name;
+          q9City.append(option);
+        });
+        q9Year.replaceChildren();
+        saleYears.forEach((year) => {
+          const option = document.createElement("option");
+          option.value = String(year);
+          option.textContent = String(year);
+          q9Year.append(option);
+        });
+        q9City.disabled = cityNames.length === 0;
+        q9Year.disabled = saleYears.length === 0;
+        const updateQ9 = () => showQ9Chart(q9Records, q9City.value, Number(q9Year.value));
+        q9City.addEventListener("change", updateQ9);
+        q9Year.addEventListener("change", updateQ9);
+        if (cityNames.length > 0 && saleYears.length > 0) updateQ9();
+        else document.querySelector("#q9-answer").textContent = "No city and valid sale-date selections are available.";
+        const q10Campus = document.querySelector("#q10-campus");
+        const q10Beds = document.querySelector("#q10-beds");
+        q10Campus.replaceChildren();
+        campusNames.forEach((name) => {
+          const option = document.createElement("option");
+          option.value = name;
+          option.textContent = name;
+          q10Campus.append(option);
+        });
+        q10Beds.replaceChildren();
+        bedroomValues.forEach((beds) => {
+          const option = document.createElement("option");
+          option.value = String(beds);
+          option.textContent = String(beds);
+          q10Beds.append(option);
+        });
+        q10Campus.disabled = campusNames.length === 0;
+        q10Beds.disabled = bedroomValues.length === 0;
+        const updateQ10 = () => showQ10Chart(
+          q10Records,
+          q10Campus.value,
+          document.querySelector("#q10-budget").value,
+          Number(q10Beds.value)
+        );
+        q10Campus.addEventListener("change", updateQ10);
+        q10Beds.addEventListener("change", updateQ10);
+        document.querySelector("#q10-budget").addEventListener("input", updateQ10);
+        if (campusNames.length > 0 && bedroomValues.length > 0) updateQ10();
+        else document.querySelector("#q10-answer").textContent = "No campus-area and bedroom selections are available.";
         valid.sort((a, b) => b.validMedian - a.validMedian || a.name.localeCompare(b.name));
         all.sort((a, b) => b.gap - a.gap || a.name.localeCompare(b.name));
         showMedianChart(valid);
@@ -956,8 +1168,16 @@
         document.querySelector("#q6-answer").textContent = "The campus-area property-tax analysis could not be calculated.";
         document.querySelector("#q7-answer").textContent = "The city bedroom-count analysis could not be calculated.";
         document.querySelector("#q8-answer").textContent = "The city days-on-market analysis could not be calculated.";
+        document.querySelector("#q9-answer").textContent = "The monthly sales analysis could not be calculated.";
+        document.querySelector("#q10-answer").textContent = "The campus-area distance analysis could not be calculated.";
         setTableMessage(document.querySelector("#q7-table"), `Unable to calculate the analysis: ${error.message}`);
         setTableMessage(document.querySelector("#q8-table"), `Unable to calculate the analysis: ${error.message}`);
+        const q9Table = document.querySelector("#q9-table");
+        q9Table.replaceChildren();
+        const q9Row = document.createElement("tr");
+        addText(q9Row, "td", "empty-row", `Unable to calculate the analysis: ${error.message}`).colSpan = 2;
+        q9Table.append(q9Row);
+        setTableMessage(document.querySelector("#q10-table"), `Unable to calculate the analysis: ${error.message}`);
       }
     }
 
