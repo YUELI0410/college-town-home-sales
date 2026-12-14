@@ -145,6 +145,10 @@
     .city-count { color: #657187; font-size: 0.82rem; font-weight: 400; white-space: nowrap; }
     .bar-track { height: 0.85rem; overflow: hidden; border-radius: 1rem; background: #e9edf3; }
     .bar { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: #2463a5; }
+    .median-row.winner { background: #fff3e8; }
+    .median-row.winner .city-name,
+    .median-row.winner .bar-value { color: #9a431b; }
+    .median-row.winner .bar { background: #ba5b26; }
     .bar-value { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .gap-badge { margin-left: 0.45rem; color: #7a3a16; font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .dual-row { padding: 0.8rem 0; border-bottom: 1px solid #edf0f4; }
@@ -564,11 +568,15 @@
     html[data-theme="dark"] .dual-row { border-color: var(--dark-border); }
     html[data-theme="dark"] .comparison-table tr.winner,
     html[data-theme="dark"] .comparison-table tr.month-winner,
-    html[data-theme="dark"] .explore-chart-row.lowest-city { background: var(--dark-highlight); }
+    html[data-theme="dark"] .explore-chart-row.lowest-city,
+    html[data-theme="dark"] .median-row.winner { background: var(--dark-highlight); }
     html[data-theme="dark"] .comparison-table tr.winner th,
     html[data-theme="dark"] .comparison-table tr.month-winner th { color: var(--dark-winner); }
     html[data-theme="dark"] .explore-chart-row.lowest-city .explore-city-label,
-    html[data-theme="dark"] .explore-chart-row.lowest-city .explore-price { color: var(--dark-winner); }
+    html[data-theme="dark"] .explore-chart-row.lowest-city .explore-price,
+    html[data-theme="dark"] .median-row.winner .city-name,
+    html[data-theme="dark"] .median-row.winner .bar-value { color: var(--dark-winner); }
+    html[data-theme="dark"] .median-row.winner .bar { background: var(--dark-winner); }
     html[data-theme="dark"] .explore-results-table th[aria-sort="ascending"],
     html[data-theme="dark"] .explore-results-table th[aria-sort="descending"] { color: var(--dark-accent); background: #263a52; }
     html[data-theme="dark"] .explore-results-table tr:not(.empty-table-row) { border-color: var(--dark-border); }
@@ -918,7 +926,11 @@
       <p class="answer" id="q1-answer">Calculating city medians…</p>
       <p class="method">Only sale prices from $10,000 to $5,000,000 inclusive are included. Bars show each city's median; sales counted are shown beside the city.</p>
       <p class="chart-heading">Median sale price by city and state</p>
-      <ol class="chart" id="median-chart" aria-label="City median sale prices, highest to lowest">
+      <div class="chart-legend" aria-label="Q1 chart key">
+        <span><span class="legend-swatch median-swatch"></span>Other city medians</span>
+        <span><span class="legend-swatch winner-swatch"></span>Highest median</span>
+      </div>
+      <ol class="chart" id="median-chart" aria-label="City median sale prices, highest to lowest; the highest median is highlighted">
         <li class="loading" role="status">Loading the sales data…</li>
       </ol>
     </section>
@@ -1459,7 +1471,7 @@
       const max = highest.validMedian;
       for (const city of cities) {
         const item = document.createElement("li");
-        item.className = "median-row";
+        item.className = `median-row${city.validMedian === highest.validMedian ? " winner" : ""}`;
         const label = document.createElement("span");
         label.className = "city-name";
         label.textContent = city.name;
@@ -2495,7 +2507,7 @@
       cities.sort((a, b) => a.median - b.median || a.name.localeCompare(b.name));
       if (cities.length === 0) {
         document.querySelector("#q7-answer").textContent =
-          `No valid-price sales were found for exactly ${selectedBeds} bedrooms.`;
+          `No valid-price sales were found for exactly ${selectedBeds} ${selectedBeds === 1 ? "bedroom" : "bedrooms"}.`;
         setTableMessage(table, "No cities have qualifying sales for this bedroom count.");
         setChartMessage(chart, "No qualifying sales are available for this bedroom count.");
         return;
@@ -2504,12 +2516,12 @@
       const winners = cities.filter((city) => city.median === lowest);
       const sales = winners.reduce((total, city) => total + city.count, 0);
       document.querySelector("#q7-answer").textContent =
-        `For exactly ${selectedBeds} bedrooms, ${winners.map((city) => city.name).join(", ")} ${winners.length === 1 ? "has" : "have"} the lowest median valid sale price at ${currency.format(lowest)}${winners.length > 1 ? " (tie)" : ""}. ${sales.toLocaleString("en-US")} qualifying sales across the lowest-median ${winners.length === 1 ? "city" : "cities"}.`;
+        `For exactly ${selectedBeds} ${selectedBeds === 1 ? "bedroom" : "bedrooms"}, ${winners.map((city) => city.name).join(", ")} ${winners.length === 1 ? "has" : "have"} the lowest median valid sale price at ${currency.format(lowest)}${winners.length > 1 ? " (tie)" : ""}. ${sales.toLocaleString("en-US")} qualifying sales across the lowest-median ${winners.length === 1 ? "city" : "cities"}.`;
       renderCityMetricChart(chart, cities, {
         kind: "price",
         winners,
         axisLabel: "Median sale price (USD)",
-        accessibleLabel: `City median sale price bar chart for exactly ${selectedBeds} bedrooms`
+        accessibleLabel: `City median sale price bar chart for exactly ${selectedBeds} ${selectedBeds === 1 ? "bedroom" : "bedrooms"}`
       });
       table.replaceChildren();
       for (const city of cities) {
