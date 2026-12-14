@@ -27,6 +27,12 @@ Copy this outline for each entry:
 - **Agent produced:** An English webpage with 18 cities ranked by median home sale price, an explanation of the $10,000 cutoff, and the original dataset citation. Added a script that refreshes the table from the CSV and documented it in the README.
 - **Checked or changed:** The initial branch switch failed because the checkout lacked a local branch reference. The agent confirmed the branch existed on GitHub, fetched it, and switched to it before editing. An independent SQL calculation loaded the CSV and matched every table row in order. Champaign had 2,285 included sales and a $240,000 median, with one sale excluded. Urbana had 1,131 included sales and a $229,900 median, with zero sales excluded. The refresh script reproduced the page exactly, and Git confirmed that the original data files were unchanged. The page was also checked in Chromium through a localhost preview.
 
+## 2026-12-13 — Round 1: Explore filters and methods (retrospective record)
+
+- **Asked:** The original verbatim Round 1 prompt was not preserved in the repository or PR description. This retrospective entry intentionally does not reconstruct or invent a quotation.
+- **Agent produced:** Added the isolated Explore section with city, year, exact-bedroom, basement, price, and distance filters; qualifying-sales and median-price summaries; a responsive city chart; data-and-methods notes; and locally bundled Liberation Sans. The work was merged through PR #8, “Round 1: Explore filters and methods.”
+- **Checked or changed:** The merged PR records independent checks for three combined-filter cases (124 sales with a $995,000 median; 804 sales with a $407,500 median; and a no-results case), wider-price clipping, slider/input synchronization, invalid and reset behavior, desktop and 390px layouts, and unchanged Q1–Q10 results and Insights. This entry was added retrospectively from the verifiable PR #8 record because the original log entry was missing.
+
 ## 2026-12-13 — Round 2 map and comparison tools
 
 - **Asked:**
@@ -136,3 +142,9 @@ Copy this outline for each entry:
 
 - **Agent produced:** Corrected the README to identify GitHub Copilot with the displayed “Copilot Fusion” label without inferring an underlying model. Removed the chart minimum-width scrolling behavior and added width-aware compact layouts for Q7–Q10, with chart redraws on viewport resize. Compact Q7/Q8 place city and value labels above their bars/dots; Q9 and Q10 use mobile-sized axes and tick spacing.
 - **Checked or changed:** Actual Chromium fixture checks at 375px and 390px used the production HTML/JavaScript with only CSV fetch replaced by the unchanged local CSV. All four chart SVGs fit their containers exactly (303px at 375 viewport, 318px at 390); each chart's scroll width equaled its visible width, all chart text bounding boxes remained inside the SVG, and the page had no horizontal overflow. At 375px, representative controls still produced Q7's 18-city result and $215,000 Champaign winner; Q8's 17 cities and Champaign/Madison tie at 6 days; Q9's 12 Madison 2024 months and August maximum of 195; and Q10's 3,169 Purdue sales, 14 histogram bins, and exact 3.8-mile median. The browser fixture embeds the unchanged CSV because Chromium blocks the production page's relative CSV fetch under `file://`; it does not verify a hosted production fetch. The real Leaflet map and tiles remain unverified because the CDN could not resolve. No HTTP server was started, and no dataset file was changed.
+
+## 2026-12-13 — Final rubric corrections
+
+- **Asked:** "把这三点全部修正"
+- **Agent produced:** Added a Q1 legend and winner styling so the highest-median city is highlighted in the same accent system used by later question charts, including dark-theme styling. Corrected Q7 to use “1 bedroom” and plural wording for other counts, including the accessible chart label and no-results message. Added the missing retrospective Round 1 record above without inventing an unavailable verbatim prompt.
+- **Checked or changed:** Confirmed the source CSV blob is unchanged on the repair branch. Source checks confirmed exactly one Q1 winner class, one Q1 chart legend, conditional singular/plural wording in all Q7 output paths, and both light- and dark-theme winner styles. JavaScript syntax was compiled successfully before the files were committed.
